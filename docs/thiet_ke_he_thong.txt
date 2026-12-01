@@ -1,0 +1,135 @@
+3. THIẾT KẾ HỆ THỐNG
+Hệ thống quản lý sự kiện (QLSK)
+
+QLSK là website quản lý vòng đời sự kiện, từ chuẩn bị địa điểm và công bố
+lịch đến bán vé, soát vé và đối soát. Khách có thể tra cứu sự kiện, suất
+diễn và địa điểm. Người dùng đăng nhập để đặt vé và gửi yêu cầu. Ban tổ
+chức, nhân sự sự kiện, quản lý hệ thống và quản trị viên thao tác theo
+quyền và phạm vi được cấp.
+
+3.1. Công nghệ sử dụng
+
+- Giao diện: HTML, CSS và JavaScript ES modules. Ứng dụng một trang (SPA)
+  dùng phần sau dấu # trong URL để chuyển màn hình. Fetch API gửi yêu cầu
+  HTTP và nhận dữ liệu JSON, hoặc nhận tệp khi tải báo cáo và vé.
+- Máy chủ: C# và ASP.NET Core Web API trên .NET 10. Controller nhận yêu
+  cầu HTTP, DTO định nghĩa dữ liệu vào/ra, service xử lý nghiệp vụ. ASP.NET
+  Core cũng phục vụ các tệp tĩnh của giao diện trên cùng nguồn với API.
+- Cơ sở dữ liệu: SQL Server. Entity Framework Core SQL Server 10.0.15 ánh
+  xạ thực thể qua AppDbContext và thực hiện truy vấn, cập nhật. Các
+  migration T-SQL tạo lược đồ, khóa và ràng buộc. Phiên bản thư viện lấy
+  theo QLSK.csproj hiện tại.
+- Thư viện và tích hợp: QRCoder 1.9.0 tạo mã QR vé. Backend gọi payOS qua
+  HTTP để tạo liên kết thanh toán và kiểm tra khoản thu vé/cọc. SMTP gửi
+  mã xác minh email và khôi phục mật khẩu. ASP.NET Data Protection bảo
+  vệ nội dung giấy tờ ban tổ chức được lưu ngoài thư mục phục vụ web.
+- Công cụ: .NET CLI để biên dịch và chạy ứng dụng, PowerShell và Python
+  cho các kịch bản kiểm thử, PlantUML cho các sơ đồ trong tài liệu cũ.
+
+3.2. Kiến trúc hệ thống
+
+Hệ thống gồm ba lớp logic: trình bày trong trình duyệt, xử lý nghiệp vụ
+trên máy chủ và lưu trữ trong SQL Server. Program.cs cấu hình phục vụ
+tệp tĩnh, đăng ký service và AppDbContext, thiết lập xác thực rồi ánh xạ
+các controller khi có chuỗi kết nối SQL Server.
+
+Lớp trình bày (Frontend)
+- wwwroot/index.html là điểm vào. wwwroot/app/app.js đọc tuyến từ URL,
+  lấy thông tin quyền hiện có rồi gọi mô-đun màn hình tương ứng.
+- wwwroot/features/ chứa màn hình theo chức năng, như events, tickets,
+  requests, work và reports. wwwroot/shared/ chứa giao diện và tiện ích
+  dùng chung. wwwroot/app/api.js gửi yêu cầu, đọc dữ liệu và xử lý lỗi.
+
+Lớp nghiệp vụ (Backend)
+- Features/ nhóm C# theo nghiệp vụ: Accounts, Capabilities, Organizers,
+  Catalog, Events, Requests, Tickets, Admissions, Operations, Finance
+  và Reports. Controller chuyển yêu cầu vào service. Service kiểm tra
+  quyền, trạng thái và điều kiện nghiệp vụ trước khi đọc hoặc ghi dữ liệu.
+- Common/ chứa phần dùng chung cho HTTP, phiên đăng nhập và thao tác SQL.
+  Domain/Entities và Domain/Enums định nghĩa thực thể và trạng thái nghiệp vụ.
+
+Lớp dữ liệu (Database)
+- Data/AppDbContext.cs ánh xạ thực thể sang 37 bảng SQL Server.
+  Data/Migrations/ chứa các tập lệnh tạo và cập nhật lược đồ.
+  Data/seed/ chứa dữ liệu minh họa.
+- Dữ liệu chính gồm tài khoản và quyền, hồ sơ tổ chức, sự kiện và phiên
+  bản, suất diễn, lịch địa điểm, ghế, đơn hàng, vé, thanh toán, check-in
+  và đối soát. Một sự kiện có nhiều suất. Suất và ghế xác định chỗ cần
+  giữ khi đặt vé. Đơn có các chi tiết để phát hành vé và liên kết giao dịch.
+
+3.3. Quy trình xử lý và luồng dữ liệu
+
+3.3.1. Một yêu cầu đi qua hệ thống như thế nào
+
+1. Người dùng mở màn hình hoặc gửi biểu mẫu. Mô-đun trong
+   wwwroot/features/ gom dữ liệu lọc hoặc dữ liệu nhập và gọi app/api.js.
+2. Trình duyệt gọi GET /api/capabilities để lấy danh sách thao tác
+   khả dụng và mã CSRF. Giao diện gửi mã qua X-CSRF-Token khi thực hiện
+   lệnh ghi tới /api/... trên cùng máy chủ, kể cả khi gửi biểu mẫu đăng
+   nhập. Khi đăng nhập thành công, máy chủ cấp cookie qlsk.session.
+3. Máy chủ xác thực phiên, kiểm CSRF cho lệnh ghi qua giao diện và gọi
+   controller. Service kiểm quyền theo vai trò, quyền sở hữu hoặc phân
+   công, sau đó kiểm dữ liệu và trạng thái đối tượng.
+4. Service dùng AppDbContext và EF Core ở máy chủ để truy vấn hoặc cập
+   nhật SQL Server. Các thao tác như giữ ghế và tạo đơn chạy trong một
+   giao dịch. Backend gọi payOS hoặc SMTP theo nghiệp vụ. Webhook payOS
+   là yêu cầu riêng. Backend kiểm chữ ký webhook trước khi xử lý.
+5. API trả mã HTTP kèm JSON, hoặc trả tệp. Giao diện dùng dữ liệu trả về
+   để cập nhật màn hình. Nếu thao tác bị từ chối, giao diện hiển thị lỗi
+   tương ứng, ví dụ 403 khi thiếu quyền hoặc 409 khi có xung đột dữ liệu.
+
+Ví dụ đọc công khai: events.js gửi GET /api/events với bộ lọc. Controller
+gọi CatalogService để truy vấn sự kiện đã công bố và dữ liệu suất liên
+quan. Trình duyệt nhận JSON và hiển thị danh sách kết quả.
+
+3.3.2. Luồng đặt vé, thanh toán và check-in
+
+1. Chọn chỗ. wwwroot/features/tickets/tickets.js đọc danh sách chỗ và
+   loại vé qua GET /api/sessions/{id}/inventory, rồi gửi lựa chọn, mã
+   chính sách, voucher nếu có và khóa chống tạo đơn lặp tới POST /api/orders.
+2. Tạo đơn. Features/Tickets/TicketController.cs tiếp nhận yêu cầu,
+   OrderService.cs kiểm tra suất, chỗ trống, hạn mức và tính lại tổng tiền.
+   Hệ thống lưu DonHang, ChiTietDonHang và GiuGhe. Khi tổng phải trả bằng
+   0, hệ thống chốt ghế, ghi giao dịch miễn phí và phát hành vé trong cùng
+   giao dịch. Đơn có phí cần cấu hình payOS, giữ chỗ 10 phút và chờ trả tiền.
+3. Xác minh khoản thu. POST /api/orders/{id}/checkout trả liên kết payOS.
+   OrderWebhookController.cs nhận webhook. Chủ đơn có thể yêu cầu đối soát
+   qua POST /api/orders/{id}/reconcile. OrderPayments.cs kiểm chữ ký với
+   webhook và truy vấn trạng thái payOS cho cả hai đường xử lý. Nếu khoản
+   thu đúng và đơn còn đủ điều kiện, hệ thống chốt ghế và cấp vé. Đơn chưa
+   trả tiền có thể tiếp tục chờ hoặc hết hạn. Khoản thu sai thông tin được
+   đánh dấu nghi vấn. Khoản thu đúng nhưng đơn hết hiệu lực hoặc ghế không
+   còn đủ điều kiện được ghi nhận để xét hoàn. Khi trở về từ payOS, giao
+   diện đọc lại trạng thái đơn từ backend.
+4. Nhận vé và vào cổng. Người mua mở danh sách vé qua GET /api/me/tickets
+   để xem vé, mã QR hoặc tải PDF. Tại cổng, work.js gửi mã QR hoặc ID vé
+   đã tra cứu tới POST /api/sessions/{id}/check-ins. AdmissionService.cs
+   kiểm quyền, trạng thái sự kiện và suất, rồi kiểm vé đã phát hành và
+   đúng suất. Khi hợp lệ, hệ thống cập nhật trạng thái và giờ check-in
+   trên Ve, đồng thời ghi NhatKyCheckIn trong cùng giao dịch. Nếu vé đã
+   check-in, API trả thời điểm đã ghi nhận.
+
+3.3.3. Các luồng nghiệp vụ liên quan
+
+- Hồ sơ và công bố. Ban tổ chức nộp hồ sơ qua Organizers. Sau khi hồ sơ
+  được duyệt, ban tổ chức có thể tạo nháp, khai báo suất và gửi phiên bản
+  qua Events. Với lần công bố đầu tiên, quản lý duyệt phiên bản rồi ban
+  tổ chức thực hiện lệnh công bố. Catalog đọc phiên bản công khai để hiển thị.
+- Thuê địa điểm. Requests nhận nhu cầu và khung giờ, kiểm tra xung đột
+  khi duyệt. Hồ sơ không cần cọc được xác nhận khi đủ điều kiện. Hồ sơ
+  cần cọc chờ xác minh khoản thu qua payOS trước khi xác nhận lịch.
+- Sau bán và báo cáo. Requests tiếp nhận hỗ trợ và xét yêu cầu hoàn tiền.
+  Finance tổng hợp khoản thu, khoản hoàn và phí để lập kỳ đối soát.
+  Quyết định duyệt hoàn hoặc đối soát và kết quả chuyển tiền được theo
+  dõi riêng. Reports truy vấn theo quyền và bộ lọc để xem trước, xuất
+  Excel/Word hoặc in từ trình duyệt.
+
+3.4. Sơ đồ và tài liệu đối chiếu
+
+- Hình 3.1. Luồng dữ liệu chung, từ thao tác đến phản hồi.
+  so_do_luong_du_lieu/01-luong-tong-quat.svg
+- Hình 3.2. Luồng đặt vé, xác minh thanh toán và check-in.
+  so_do_luong_du_lieu/02-dat-ve-thanh-toan-check-in.svg
+- Tài liệu đối chiếu trong dự án: docs/bao-cao/ (bài toán, giao diện,
+  dữ liệu, thiết kế, triển khai và kiểm thử), docs/frontend-standardization/
+  (cấu trúc, API và luồng dữ liệu), docs/testcases/ (nghiệm thu theo vai trò).

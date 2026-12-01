@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="features/venues/venues.css">
   <link rel="stylesheet" href="features/calendar/calendar.css">
   <link rel="stylesheet" href="features/account/account.css">
+  <link rel="stylesheet" href="features/requests/requests.css">
   <link rel="stylesheet" href="features/organizer/organizer.css">
   <link rel="stylesheet" href="features/tickets/tickets.css">
   <link rel="stylesheet" href="features/work/work.css">
@@ -25,7 +26,10 @@
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="wordmark" href="#home" aria-label="QLSK, trang chủ"><span aria-hidden="true">✳</span>QLSK</a>
-      <nav class="primary-nav" aria-label="Menu chính">
+      <button class="nav-toggle" type="button" aria-label="Menu chính" aria-expanded="false" aria-controls="primary-nav">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <nav class="primary-nav" id="primary-nav" aria-label="Menu chính">
         <a href="#home" aria-current="page">Trang chủ</a>
         <a href="#events">Sự kiện</a>
         <a href="#calendar">Lịch</a>

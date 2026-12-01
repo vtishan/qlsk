@@ -1,0 +1,30 @@
+6. DEMO SẢN PHẨM
+Hệ thống quản lý sự kiện (QLSK)
+
+6.1. Trình diễn theo kịch bản
+
+Tình huống. Ban tổ chức mở một suất workshop “Kể chuyện bằng ảnh”. Khách đặt một ghế và xuất trình vé tại cổng. Chuẩn bị tài khoản ban tổ chức (BTC) đã duyệt, tài khoản quản lý có quyền duyệt sự kiện, tài khoản nhân sự có email đã xác minh, địa điểm có sơ đồ ghế và chính sách đặt vé đang có hiệu lực. Ca demo dùng vé Standard giá 0 đồng và phí dịch vụ bằng 0.
+
+1. BTC đăng nhập, vào Vận hành → Quản lý sự kiện → Tạo bản nháp, nhập tên, danh mục và mô tả. Tại Suất diễn, thêm một suất, chọn địa điểm và khung giờ còn trống. Đặt giờ mở bán sao cho có thể đặt vé ngay sau khi công khai. Tại Loại vé và giá bán, thêm vé Standard cho khu vực có ghế, đặt giá 0 đồng và nhập số lượng.
+2. BTC mở Phiên bản và chọn Gửi xét duyệt. Quản lý vào Xét duyệt → Duyệt sự kiện và bản sửa, mở hồ sơ, chọn Phê duyệt và ghi lý do. Sự kiện chuyển sang “Đã duyệt · chưa công khai”.
+3. BTC mở lại sự kiện, chọn Xem trước và công khai, kiểm tra lịch, địa điểm và giá vé. Nhập ghi chú, đánh dấu đã kiểm tra rồi bấm Xác nhận công khai. Tại Phân công nhân sự, cấp quyền Quét QR cho nhân sự ở đúng suất vừa tạo.
+4. Khách mở mục Sự kiện, tìm “Kể chuyện bằng ảnh” và xem chi tiết giờ diễn, địa điểm. Nếu chưa có tài khoản, khách đăng ký rồi đăng nhập. Tại chi tiết sự kiện, chọn Chọn suất để đặt vé, mở đúng suất và bấm Chọn ghế.
+5. Khách chọn một ghế trống rồi bấm Xác nhận đơn miễn phí trên bản demo chưa cấu hình payOS. Trang tóm tắt hiển thị tổng 0 đồng và “Đơn đã xác nhận”. Khách vào Vé của tôi, chọn Xem vé & QR hoặc Tải PDF vé để xuất trình tại cổng.
+6. Trước khi suất kết thúc, nhân sự đăng nhập, vào Tại cổng → Quét QR và chọn đúng sự kiện, suất diễn. Dùng đầu đọc lấy mã trên vé rồi bấm Xác nhận và quét tiếp. Quét lại cùng mã hiển thị “Vé đã check-in” và giữ thời điểm vào cổng ban đầu. BTC mở Nhật ký check-in để đối chiếu mã vé, người thực hiện và giờ xác nhận.
+
+6.2. Giới thiệu các chức năng chính
+
+- Đăng ký và đăng nhập. Người dùng nhập họ tên, tên đăng nhập, email hoặc số điện thoại, mật khẩu và chấp nhận điều khoản. Tài khoản mới có vai trò Người dùng. Đăng nhập bằng email hoặc số điện thoại và mật khẩu. Xác minh email và khôi phục mật khẩu cần cấu hình SMTP.
+- Quản lý dữ liệu. Quản trị viên thêm, xem, sửa và ẩn/hiện địa điểm, danh mục sự kiện hoặc banner. BTC thêm suất và loại vé, sửa lịch hoặc giá trong bản nháp. Người dùng xóa một mục khỏi danh sách yêu thích bằng Bỏ yêu thích. Đơn hàng, yêu cầu thuê và phân công có thao tác hủy hoặc thu hồi khi đủ điều kiện để lưu lịch sử xử lý.
+- Tìm kiếm và lọc. Khách tìm sự kiện theo tên, mô tả hoặc địa điểm, kết hợp danh mục, thành phố, ngày diễn, khoảng giá và tình trạng còn vé. Danh sách địa điểm lọc theo thành phố, sức chứa tối thiểu và giá thuê tối đa. Các danh sách vận hành có bộ lọc theo trạng thái tùy nghiệp vụ.
+- Nghiệp vụ sự kiện. Người dùng nộp hồ sơ xin làm BTC hoặc gửi yêu cầu thuê địa điểm. BTC quản lý phiên bản, công bố, đặt giá theo suất và khu vực, phát hành hoặc thu hồi vé mời và phân công soát vé. Nhân sự có thể quét QR hoặc tra theo mã đơn, email, số điện thoại để check-in thủ công nếu được cấp quyền.
+- Sau bán và báo cáo. Người dùng theo dõi đơn, gửi yêu cầu hỗ trợ và yêu cầu hoàn cho vé đủ điều kiện. Người có quyền xử lý hồ sơ, lập hoặc duyệt kỳ đối soát, xem giao dịch và giải ngân. Báo cáo có bộ lọc, bản xem trước, xuất Excel/Word và in hoặc lưu PDF từ trình duyệt.
+
+6.3. Điểm nổi bật kỹ thuật
+
+- Phân quyền theo phạm vi. ASP.NET Core dùng cookie phiên và API capabilities để hiển thị thao tác phù hợp. Máy chủ kiểm lại quyền theo hồ sơ BTC, quyền quản lý hoặc phân công theo sự kiện/suất. Yêu cầu thay đổi dữ liệu từ trình duyệt cần token chống CSRF. Mật khẩu được lưu dưới dạng băm.
+- Tìm và lọc tại máy chủ. EF Core truy vấn SQL Server theo phiên bản công khai và suất phù hợp. Bộ lọc còn vé xét giờ mở bán, hạn mức và ghế đã bán hoặc đang giữ. Danh sách trả theo trang, dùng con trỏ để tải tiếp.
+- Giữ ghế và thanh toán. Giao dịch SQL khóa theo suất khi tạo đơn. Đơn phải trả tiền giữ ghế 10 phút. Mỗi tài khoản được mua và giữ tổng cộng tối đa 10 vé trong một suất. Gửi lại cùng khóa và cùng nội dung trả về đơn cũ. Đơn tiền dương mở payOS khi có cấu hình. Máy chủ xác minh chữ ký webhook, đối chiếu số tiền và giao dịch trước khi phát vé. Khoản thu hợp lệ khi đơn đã mất hiệu lực được đưa sang xét hoàn.
+- Kiểm tra đầu vào và xử lý lỗi. Biểu mẫu kiểm trường bắt buộc, định dạng và độ dài. Máy chủ kiểm lại dữ liệu, phiên bản chính sách, lịch, giá và sức chứa. API trả thông báo tiếng Việt khi dữ liệu sai, quyền thiếu hoặc có xung đột. Check-in kiểm vé đúng suất và ghi nhận tối đa một lần thành công cho mỗi vé.
+
+Đối chiếu mã nguồn và quy trình tại Features/Events/, Features/Catalog/, Features/Tickets/, Features/Admissions/, Common/Http/ApiRequest.cs và docs/bao-cao/he-thong.md.

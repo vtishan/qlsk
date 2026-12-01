@@ -1,4 +1,8 @@
 .report-page { gap: var(--gap); }
+.report-page :is(p, h1, h2, a) { overflow-wrap: anywhere; }
+.report-page :is(.report-intro, .report-preview-head) > * { min-width: 0; max-width: 100%; }
+.report-preview .table-scroll { width: 100%; overscroll-behavior-inline: contain; }
+.report-preview td { overflow-wrap: anywhere; max-width: 32rem; }
 .report-intro {
   display: flex;
   align-items: center;
@@ -40,3 +44,10 @@
 .report-formats .check:has(input:checked) { background: var(--soft); border-color: var(--brand); }
 .report-formats .check label { display: grid; flex: 1; padding-block: 6px; cursor: pointer; }
 .report-formats .check small { color: var(--muted); font-weight: 400; }
+@media (max-width: 560px) {
+  .report-filter .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .report-filter .actions > .button { flex: 1 1 100%; }
+  .report-intro > .button, .report-preview-head > [data-slot="actions"],
+  .report-preview-head > [data-slot="actions"] > .button { width: 100%; }
+  .report-formats .check { padding-inline: 10px; }
+}

@@ -12,11 +12,11 @@ namespace QLSK.Common.Data;
 
 internal static class DatabaseSetup
 {
-    public static async Task Run(IServiceProvider services, IHostEnvironment environment, bool seedDemo)
+    public static async Task Run(IServiceProvider services, IHostEnvironment environment, bool seedDemo, bool seedSamples)
     {
         var config = services.GetRequiredService<IConfiguration>();
         var bootstrap = config.GetSection("QLSK:BootstrapAdmin");
-        if (!environment.IsDevelopment() && (seedDemo || !string.IsNullOrWhiteSpace(bootstrap["Email"])))
+        if (!environment.IsDevelopment() && (seedDemo || seedSamples || !string.IsNullOrWhiteSpace(bootstrap["Email"])))
             throw new InvalidOperationException("Khởi tạo tài khoản qua cấu hình và nạp dữ liệu thử chỉ áp dụng trong Development.");
         var db = services.GetRequiredService<AppDbContext>();
         var connection = new SqlConnectionStringBuilder(db.Database.GetConnectionString());
@@ -51,7 +51,7 @@ internal static class DatabaseSetup
             if (version < 2) await Script(db, "Migrations.002-initial-categories.sql");
             if (version < 2) await Stamp(db, schema, 2);
 
-            if (!string.IsNullOrWhiteSpace(bootstrap["Email"]) &&
+            if (!seedSamples && !string.IsNullOrWhiteSpace(bootstrap["Email"]) &&
                 !await db.TaiKhoan.AnyAsync(t => t.VaiTro == VaiTroTaiKhoan.QuanTriVien))
             {
                 var admin = AccountService.NewAccount(bootstrap["Name"] ?? "Quản trị QLSK", bootstrap["UserName"] ?? "qlsk-admin",
@@ -64,6 +64,7 @@ internal static class DatabaseSetup
             Console.WriteLine($"Đã áp dụng migration SQL cho {connection.InitialCatalog} ({actual.Count} bảng).");
         }
         if (seedDemo) await DemoSeed.Run(services, db, config);
+        if (seedSamples) await SampleSeed.Run(services, db, config);
     }
 
     private static Task<List<string>> TableNames(AppDbContext db) => db.Database.SqlQueryRaw<string>(

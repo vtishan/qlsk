@@ -1,0 +1,72 @@
+HƯỚNG DẪN ĐỌC ERD QLSK
+
+1. Ký hiệu và phạm vi
+
+Mở các tệp SVG trong trình duyệt và phóng to để đọc bảng và đường nối.
+Hai sơ đồ chính bao quát 37 bảng, 345 cột và 75 khóa ngoại phân biệt.
+Một số bảng dùng chung xuất hiện ở cả hai hình. Mỗi bảng liệt kê tất cả
+cột SQL cùng kiểu dữ liệu, khả năng nhận NULL và ký hiệu PK/FK. Tra
+csdl.txt để xem định nghĩa SQL, ràng buộc CHECK và chỉ mục UNIQUE có
+điều kiện.
+
+- PK là khóa chính. FK là khóa ngoại. Đường nối chạm vào dòng cột đầu
+  tiên của FK phía bảng con. FK ghép có cùng số ở mọi cột thành phần,
+  với cặp cột nguồn và đích ghi dưới hình. UQ là duy nhất cho một cột,
+  UQ* chỉ áp dụng khi cột khác NULL. Đường nét đứt đi theo các đoạn
+  ngang, dọc biểu thị quan hệ không định danh.
+- Đầu nối Crow’s Foot dùng vòng tròn cho giá trị tối thiểu là 0, vạch
+  cho một và chân quạ cho nhiều. Mỗi bản ghi con tham chiếu 0..1 hoặc
+  đúng 1 bản ghi cha (1..1). Mỗi bản ghi cha có thể có 0..N hoặc 0..1
+  bản ghi con. Ví dụ, mỗi DonHang thuộc đúng một TaiKhoan, còn một
+  TaiKhoan có thể có từ 0 đến nhiều DonHang.
+- Đọc đường nối để xác định quan hệ giữa các bản ghi. Dùng phần mô tả
+  bên dưới để theo dõi trình tự thao tác trong ứng dụng.
+
+2. Hai sơ đồ chính trong erd_chinh/
+
+01-chuan-bi-su-kien.svg — Tài khoản, hồ sơ ban tổ chức, sự kiện, phiên
+bản, suất diễn, địa điểm, khu vực, ghế, lịch thuê, phân công nhân sự
+và dữ liệu danh mục, cấu hình. Tài khoản nộp hồ sơ kèm giấy tờ. Ban tổ
+chức tạo sự kiện, gửi phiên bản để duyệt và thiết lập suất diễn. Lịch
+địa điểm ghi khung giờ thuê, suất diễn hoặc bảo trì. Phân công có phạm
+vi toàn sự kiện hoặc một suất diễn.
+
+02-ve-va-tai-chinh.svg — Hạng vé, đơn hàng, giữ ghế, vé, vé mời,
+soát vé, thanh toán, hoàn tiền, đối soát, giải ngân và hỗ trợ. Người
+mua chọn suất diễn và hạng vé. Dòng đơn lưu số lượng và đơn giá đã
+chốt. Hệ thống phát hành vé khi đủ điều kiện và ghi các lần soát vé
+vào NhatKyCheckIn. Một giao dịch thanh toán gắn với đơn vé hoặc yêu cầu
+thuê. Yêu cầu hoàn tiền tham chiếu giao dịch gốc, còn GiaoDichHoanTien
+ghi từng lần hoàn. Đối soát tổng hợp doanh thu và khoản hoàn theo kỳ.
+
+3. Năm sơ đồ theo nhóm trong erd_theo_nhom/
+
+Mỗi hình liệt kê đầy đủ các cột của những bảng liên quan đến công việc
+của nhóm và vẽ các quan hệ nội bộ trong phạm vi của hình. Các bảng dùng
+chung có thể xuất hiện trong nhiều hình. Service kiểm tra vai trò,
+quyền được cấp và phạm vi bản ghi trước khi cho thao tác.
+
+- 01-khach-va-nguoi-dung.svg — Khách xem nội dung công khai, lịch
+  diễn, địa điểm và hạng vé. Người dùng giữ chỗ, tạo đơn, dùng voucher
+  nếu đủ điều kiện, thanh toán, nhận vé và gửi yêu cầu hỗ trợ.
+- 02-ban-to-chuc.svg — Ban tổ chức nộp hồ sơ, quản lý sự kiện, phiên
+  bản và suất diễn, gửi yêu cầu thuê, phát vé mời, phân công nhân sự
+  và theo dõi đối soát, giải ngân.
+- 03-nhan-su-su-kien.svg — Nhân sự tra vé và ghi kết quả soát vé
+  trong phạm vi sự kiện hoặc suất diễn được phân công.
+- 04-quan-ly-he-thong.svg — Quản lý xử lý hồ sơ ban tổ chức, phiên
+  bản sự kiện, lịch thuê và khiếu nại. Các bảng tài chính liên quan
+  đến kiểm tra thanh toán, duyệt hoàn và đối soát.
+- 05-quan-tri-vien.svg — Quản trị viên quản lý tài khoản, cấu hình,
+  nội dung công khai, địa điểm và sơ đồ ghế. NhatKyHeThong ghi vết
+  thao tác. HopDong, DoiSoat và GiaiNgan phục vụ quản trị tài chính.
+
+4. Quan hệ cần chú ý
+
+- Khóa ghép bảo đảm phiên bản công khai thuộc đúng sự kiện và bảo
+  đảm vé, hạng vé cùng suất diễn.
+- Ve–VeMoi, DonHang–SuDungVoucher và DoiSoat–GiaiNgan có tối đa một
+  bản ghi phía con. Mỗi lượt giữ ghế gắn tối đa một vé qua Ve.GiuGheId.
+  Mỗi vé có tối đa một lượt soát thành công.
+- NhatKyHeThong.DoiTuongId lưu định danh theo loại đối tượng. Các mã
+  nghiệp vụ trong trường JSON như SuatDien.SoDoChot do ứng dụng kiểm tra.

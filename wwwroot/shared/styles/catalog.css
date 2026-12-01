@@ -43,7 +43,7 @@
 .event-filters > .button { grid-column: 1 / -1; justify-self: start; }
 .event-filters > .actions > .button { width: 100%; }
 .event-results-count { font-size: .95rem; font-weight: 600; letter-spacing: normal; }
-.guide-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.05fr); gap: var(--gap); align-items: start; }
+.guide-layout { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap: var(--gap); align-items: start; }
 .guide-page .guide-topic + .guide-topic { border-top: 1px solid var(--line); padding-top: 13px; }
 .guide-page .guide-topic summary { padding-block: 5px; }
 .guide-page .guide-topic p { margin-top: 10px; white-space: pre-line; }
@@ -55,7 +55,6 @@
 }
 @media (max-width: 680px) {
   .public-filters > .form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .guide-layout { grid-template-columns: minmax(0,1fr); }
 }
 @media (min-width: 360px) and (max-width: 780px) {
   .catalog-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
@@ -86,10 +85,21 @@
 .catalog-card > .field-error:not(:empty) { margin: 0 12px 12px; }
 .catalog-price { border-top: 1px solid var(--line); padding-top: 10px; }
 @media (max-width: 680px) { .public-filters > .actions .button[type=submit] { flex: 1; } }
-.guide-layout { grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); }
 .guide-page .panel > h2 { font-size: 1.125rem; letter-spacing: -.02em; }
 .guide-page .panel.stack { gap: 12px; }
 .guide-page .guide-topic + .guide-topic { margin-top: 0; padding-top: 10px; }
 .guide-page .panel-action { justify-self: start; margin-top: 3px; }
-@media (max-width: 680px) { .guide-layout { grid-template-columns: minmax(0,1fr); } }
 .event-detail .panel h2 { font-size: 1.125rem; letter-spacing: -.02em; }
+
+.catalog-grid > *, .catalog-card-body, .detail-cover-body, .event-detail .info-layout > *, .guide-layout > * { min-width: 0; }
+.catalog-card-body, .detail-cover-body, .event-prose, .session-card { overflow-wrap: anywhere; }
+.detail-cover-body { max-width: 100%; }
+.public-filters > *, .public-filters .form-grid > * { min-width: 0; }
+.guide-topic summary { overflow-wrap: anywhere; }
+.guide-page .panel-action { max-width: 100%; white-space: normal; }
+@media (max-width: 800px) { .guide-layout { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 380px) {
+  .public-filters > .form-grid { grid-template-columns: minmax(0,1fr); }
+  .public-filters > .actions { flex-wrap: wrap; }
+  .public-filters > .actions > .button { flex: 1 1 auto; }
+}

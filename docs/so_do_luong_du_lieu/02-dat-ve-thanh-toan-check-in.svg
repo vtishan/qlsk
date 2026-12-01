@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1128" viewBox="0 0 1200 1128" role="img" aria-labelledby="title description">
+  <title id="title">Hình 3.2. Từ chọn ghế đến check-in</title>
+  <desc id="description">Từ thao tác trên màn hình, qua API và payOS, đến bản ghi trong SQL Server.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#267391"/></marker></defs>
+  <rect width="1200" height="1128" fill="#f8fbfd"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="40" y="52" font-size="32" font-weight="700" text-anchor="start" fill="#102d40">Hình 3.2. Từ chọn ghế đến check-in</text>
+    <text x="40" y="83" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Từ thao tác trên màn hình, qua API và payOS, đến bản ghi trong SQL Server.</text>
+    <rect x="40" y="114" width="1120" height="102" rx="13" fill="#edf6fa" stroke="#a3becd"/>
+    <text x="58" y="145" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">1. Chọn suất và ghế trên màn hình đặt vé</text>
+    <text x="58" y="172" font-size="18" font-weight="400" text-anchor="start" fill="#264659">wwwroot/features/tickets/tickets.js → GET /api/sessions/{id}/inventory để xem chỗ trống và loại vé.</text>
+    <text x="58" y="197" font-size="18" font-weight="400" text-anchor="start" fill="#264659">POST /api/orders gửi lựa chọn, chính sách, voucher nếu có và khóa chống tạo đơn lặp.</text>
+    <path d="M600 216 V245" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <rect x="40" y="245" width="1120" height="102" rx="13" fill="#edf6fa" stroke="#a3becd"/>
+    <text x="58" y="276" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">2. Kiểm tra và tạo đơn</text>
+    <text x="58" y="303" font-size="18" font-weight="400" text-anchor="start" fill="#264659">TicketController.cs → OrderService.cs kiểm tra suất, ghế, hạn mức và tính tổng phải trả.</text>
+    <text x="58" y="328" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Nếu hợp lệ, ghi DonHang, ChiTietDonHang và GiuGhe trong cùng giao dịch.</text>
+    <path d="M600 347 V363" fill="none" stroke="#267391" stroke-width="2.3"/>
+    <path d="M600 363 H210 V390" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <path d="M600 363 H780 V390" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <rect x="40" y="390" width="340" height="104" rx="13" fill="#e6f4ed" stroke="#a3becd"/>
+    <text x="58" y="421" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">Tổng phải trả bằng 0</text>
+    <text x="58" y="448" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Chốt ghế và tạo Ve ngay.</text>
+    <text x="58" y="473" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Ghi giao dịch miễn phí.</text>
+    <rect x="400" y="390" width="760" height="130" rx="13" fill="#fff3db" stroke="#a3becd"/>
+    <text x="418" y="421" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">Tổng phải trả lớn hơn 0 · Cần cấu hình payOS</text>
+    <text x="418" y="448" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Chờ thanh toán, giữ ghế 10 phút. Giao diện tải chi tiết đơn.</text>
+    <text x="418" y="473" font-size="18" font-weight="400" text-anchor="start" fill="#264659">POST /api/orders/{id}/checkout trả liên kết payOS.</text>
+    <text x="418" y="498" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Trình duyệt mở trang payOS để người mua thanh toán.</text>
+    <path d="M780 520 V550" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <rect x="400" y="550" width="760" height="132" rx="13" fill="#fff3db" stroke="#a3becd"/>
+    <text x="418" y="581" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">3. Kiểm chứng khoản thu tại máy chủ</text>
+    <text x="418" y="608" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Webhook payOS → kiểm chữ ký, hoặc chủ đơn yêu cầu đối soát.</text>
+    <text x="418" y="633" font-size="18" font-weight="400" text-anchor="start" fill="#264659">OrderPayments.cs tra trạng thái từ payOS, kiểm số tiền và điều kiện cấp vé.</text>
+    <text x="418" y="658" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Trình duyệt có thể tải lại trạng thái đơn sau khi quay về.</text>
+    <path d="M780 682 V700" fill="none" stroke="#267391" stroke-width="2.3"/>
+    <path d="M780 700 H529 V727" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <path d="M780 700 H916 V727" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <rect x="400" y="727" width="258" height="112" rx="13" fill="#e6f4ed" stroke="#a3becd"/>
+    <text x="418" y="758" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">Đủ điều kiện cấp vé</text>
+    <text x="418" y="785" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Xác nhận thanh toán.</text>
+    <text x="418" y="810" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Chốt ghế và tạo Ve.</text>
+    <rect x="688" y="727" width="472" height="112" rx="13" fill="#fff3db" stroke="#a3becd"/>
+    <text x="706" y="758" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">Không đủ điều kiện cấp vé</text>
+    <text x="706" y="785" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Chờ thanh toán, hết hạn hoặc cần xử lý khoản thu,</text>
+    <text x="706" y="810" font-size="18" font-weight="400" text-anchor="start" fill="#264659">tùy trạng thái payOS và điều kiện của đơn.</text>
+    <path d="M210 494 V875" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <path d="M529 839 V875" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <rect x="40" y="875" width="1120" height="72" rx="13" fill="#e6f4ed" stroke="#a3becd"/>
+    <text x="58" y="906" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">4. Xem vé đã phát hành</text>
+    <text x="58" y="933" font-size="18" font-weight="400" text-anchor="start" fill="#264659">GET /api/me/tickets lấy danh sách vé. Người mua mở mã QR hoặc tải PDF từ chi tiết vé.</text>
+    <path d="M600 947 V978" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <rect x="40" y="978" width="1120" height="125" rx="13" fill="#edf6fa" stroke="#a3becd"/>
+    <text x="58" y="1009" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">5. Check-in tại cổng</text>
+    <text x="58" y="1036" font-size="18" font-weight="400" text-anchor="start" fill="#264659">wwwroot/features/work/work.js → POST /api/sessions/{id}/check-ins, gửi mã QR hoặc ID vé đã tra cứu.</text>
+    <text x="58" y="1061" font-size="18" font-weight="400" text-anchor="start" fill="#264659">AdmissionService.cs kiểm quyền, suất và trạng thái vé rồi cập nhật Ve và ghi NhatKyCheckIn.</text>
+    <text x="58" y="1086" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Nếu vé đã check-in, API trả thời điểm đã ghi nhận.</text>
+  </g>
+</svg>

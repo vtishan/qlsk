@@ -1,0 +1,366 @@
+@startuml qlsk-chuc-nang
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+actor "Khách truy cập" as Guest
+actor "Người mua" as Buyer
+actor "Ban tổ chức" as Organizer
+actor "Nhân viên tại cổng" as Staff
+actor "Quản lý hệ thống" as Manager
+actor "Quản trị viên" as Admin
+actor "payOS" as Payment
+actor "Dịch vụ email" as Mail
+
+rectangle "Hệ thống Quản lý Sự kiện" {
+  usecase "Tra sự kiện, suất và địa điểm" as Browse
+  usecase "Đăng ký và xác minh tài khoản" as Account
+  usecase "Chọn ghế, đặt vé và xem vé" as Buy
+  usecase "Gửi hồ sơ tổ chức hoặc yêu cầu thuê" as Apply
+  usecase "Tạo, gửi duyệt và công bố sự kiện" as Publish
+  usecase "Cấp vé mời và phân công" as Assign
+  usecase "Soát vé theo suất" as Check
+  usecase "Xét hồ sơ, sự kiện, thuê và hoàn tiền" as Review
+  usecase "Đối chiếu doanh thu và xuất báo cáo" as Report
+  usecase "Quản lý tài khoản, quyền và danh mục" as Configure
+  usecase "Xác nhận khoản thu" as Reconcile
+}
+Guest --> Browse
+Buyer --> Browse
+Buyer --> Account
+Buyer --> Buy
+Buyer --> Apply
+Organizer --> Publish
+Organizer --> Assign
+Organizer --> Report
+Staff --> Check
+Manager --> Review
+Manager --> Report
+Admin --> Configure
+Admin --> Report
+Payment --> Reconcile
+Mail --> Account
+@enduml
+
+@startuml qlsk-use-khach
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 16
+skinparam shadowing false
+actor "Kh?ch truy c?p" as Role
+rectangle "QLSK" {
+  usecase "T?m v? l?c s? ki?n" as U0
+  usecase "Xem su?t di?n, gi? v? ??a ?i?m" as U1
+  usecase "Tra l?ch ??a ?i?m" as U2
+  usecase "??ng k? t?i kho?n" as U3
+}
+Role --> U0
+Role --> U1
+Role --> U2
+Role --> U3
+@enduml
+
+@startuml qlsk-use-nguoi-mua
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 16
+skinparam shadowing false
+actor "Ng??i mua" as Role
+rectangle "QLSK" {
+  usecase "??ng nh?p v? xem h? s?" as U0
+  usecase "Ch?n su?t, gi? ch? v? ??t v?" as U1
+  usecase "M? v? v? theo d?i ??n" as U2
+  usecase "G?i y?u c?u thu?, h? tr? ho?c ho?n ti?n" as U3
+}
+Role --> U0
+Role --> U1
+Role --> U2
+Role --> U3
+@enduml
+
+@startuml qlsk-use-to-chuc
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 16
+skinparam shadowing false
+actor "Ban t? ch?c" as Role
+rectangle "QLSK" {
+  usecase "T?o s? ki?n, khai b?o su?t v? lo?i v?" as U0
+  usecase "G?i phi?n b?n ?? duy?t" as U1
+  usecase "C?ng b? s? ki?n ?? duy?t" as U2
+  usecase "C?p v? m?i, ph?n c?ng v? ??i chi?u" as U3
+}
+Role --> U0
+Role --> U1
+Role --> U2
+Role --> U3
+@enduml
+
+@startuml qlsk-use-tai-cong
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 16
+skinparam shadowing false
+actor "Nh?n vi?n t?i c?ng" as Role
+rectangle "QLSK" {
+  usecase "Ch?n s? ki?n v? su?t ???c giao" as U0
+  usecase "Qu?t m? QR ho?c t?m v? th? c?ng" as U1
+  usecase "X?c nh?n l??t v?o" as U2
+  usecase "Xem danh s?ch kh?ch theo quy?n" as U3
+}
+Role --> U0
+Role --> U1
+Role --> U2
+Role --> U3
+@enduml
+
+@startuml qlsk-use-quan-ly
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 16
+skinparam shadowing false
+actor "Qu?n l? h? th?ng" as Role
+rectangle "QLSK" {
+  usecase "X?t h? s? ban t? ch?c" as U0
+  usecase "Duy?t s? ki?n ho?c b?n s?a" as U1
+  usecase "X?t l?ch thu? v? y?u c?u ho?n" as U2
+  usecase "L?p, ki?m tra k? ??i chi?u" as U3
+}
+Role --> U0
+Role --> U1
+Role --> U2
+Role --> U3
+@enduml
+
+@startuml qlsk-use-quan-tri
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 16
+skinparam shadowing false
+actor "Qu?n tr? vi?n" as Role
+rectangle "QLSK" {
+  usecase "Qu?n l? t?i kho?n v? quy?n" as U0
+  usecase "Qu?n l? danh m?c v? ??a ?i?m" as U1
+  usecase "?i?u ch?nh c?u h?nh v? ch?nh s?ch" as U2
+  usecase "Tra nh?t k? v? b?o c?o" as U3
+}
+Role --> U0
+Role --> U1
+Role --> U2
+Role --> U3
+@enduml
+
+@startuml qlsk-use-thanh-toan
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 16
+skinparam shadowing false
+actor "payOS" as Role
+rectangle "QLSK" {
+  usecase "T?o li?n k?t thanh to?n" as U0
+  usecase "G?i k?t qu? ?? QLSK x?c minh" as U1
+  usecase "??i chi?u kho?n thu theo ??n ho?c y?u c?u thu?" as U2
+}
+Role --> U0
+Role --> U1
+Role --> U2
+@enduml
+
+@startuml qlsk-use-thu-dien-tu
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 16
+skinparam shadowing false
+actor "D?ch v? email" as Role
+rectangle "QLSK" {
+  usecase "G?i th? x?c minh t?i kho?n" as U0
+  usecase "G?i th? kh?i ph?c m?t kh?u khi ?? c?u h?nh" as U1
+}
+Role --> U0
+Role --> U1
+@enduml
+
+@startuml qlsk-cong-bo
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+start
+:Ban tổ chức tạo bản nháp, khai báo suất và giá;
+:Gửi bản nháp để xét duyệt;
+:Quản lý kiểm tra nội dung và lịch;
+if (Được duyệt?) then (Có)
+  :Ban tổ chức xem trước và xác nhận công bố lần đầu;
+  :Khách xem thông tin đã công bố;
+else (Chưa)
+  :Ghi lý do để chỉnh và nộp lại;
+endif
+stop
+@enduml
+
+@startuml qlsk-dat-ve
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+start
+:Người mua chọn suất và chỗ;
+:Kiểm tra hạn mức, giá và chỗ trống;
+if (Đủ điều kiện?) then (Có)
+  if (Tổng tiền bằng 0?) then (Có)
+    :Xác nhận đơn và cấp vé;
+  else (Không)
+    :Giữ chỗ và mở liên kết thanh toán khi đã cấu hình;
+    if (Khoản thu hợp lệ và đơn còn hiệu lực?) then (Có)
+      :Xác nhận đơn và cấp vé;
+    else (Không)
+      :Theo dõi trạng thái đơn và khoản thu;
+      :Chuyển xét hoàn nếu đã thu nhưng không thể cấp vé;
+    endif
+  endif
+else (Không)
+  :Hiện lý do để người mua chọn lại;
+endif
+stop
+@enduml
+
+@startuml qlsk-soat-ve
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+start
+:Ban tổ chức phân công quyền tại cổng;
+:Nhân viên chọn sự kiện và suất;
+:Quét mã hoặc tìm vé thủ công;
+if (Đúng quyền, đúng suất và vé hợp lệ?) then (Có)
+  if (Vé đã được xác nhận?) then (Có)
+    :Hiện giờ vào cổng đã ghi;
+  else (Chưa)
+    :Ghi nhận lượt vào và cập nhật nhật ký;
+  endif
+else (Không)
+  :Trả lý do từ chối;
+endif
+stop
+@enduml
+
+@startuml qlsk-ho-so-to-chuc
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+start
+:Người dùng gửi thông tin và giấy tờ;
+:Quản lý mở và đối chiếu hồ sơ;
+if (Đủ điều kiện?) then (Có)
+  :Duyệt hồ sơ và cập nhật quyền của ban tổ chức;
+else (Chưa)
+  :Ghi quyết định và lý do;
+  :Người nộp xem kết quả và bổ sung nếu được yêu cầu;
+endif
+stop
+@enduml
+
+@startuml qlsk-thue-dia-diem
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+start
+:Người thuê gửi địa điểm và khung giờ;
+:Quản lý kiểm tra khả năng sử dụng địa điểm;
+if (Có thể duyệt?) then (Có)
+  if (Cần đặt cọc?) then (Có)
+    :Thông báo số tiền và hạn nộp cọc;
+    if (Xác minh khoản cọc hợp lệ?) then (Có)
+      :Xác nhận thuê;
+    else (Chưa)
+      :Theo dõi hạn và kết quả xử lý;
+    endif
+  else (Không)
+    :Xác nhận thuê;
+  endif
+else (Không)
+  :Hiện lý do hoặc thông báo trùng lịch;
+endif
+stop
+@enduml
+
+@startuml qlsk-huy-ve
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+start
+:Người mua gửi yêu cầu tự hủy vé;
+:Kiểm tra hiệu lực, hạn hủy và khoản thực thu;
+if (Đủ điều kiện?) then (Có)
+  :Tính phần tiền vé đã trả sau giảm giá;
+  :Người có quyền xét hồ sơ;
+  :Ghi quyết định và theo dõi chứng từ nếu chi trả;
+else (Không)
+  :Thông báo lý do cho người mua;
+endif
+stop
+@enduml
+
+@startuml qlsk-doi-soat
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+start
+:Sự kiện đã kết thúc và đủ điều kiện lập kỳ;
+:Tổng hợp khoản thu, khoản hoàn và phí;
+:Gửi kết quả cho ban tổ chức;
+if (Ban tổ chức đồng ý?) then (Có)
+  :Ghi xác nhận và tiếp tục xử lý theo quyền;
+else (Chưa)
+  :Ghi phản hồi để xem lại dữ liệu;
+endif
+stop
+@enduml
+
+@startuml qlsk-class-features
+!pragma layout smetana
+left to right direction
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 15
+skinparam classAttributeIconSize 0
+hide empty fields
+package "Features.Events" {
+class EventController {
+  +Create(EventCreateRequest)
+}
+class EventService {
+  +Create()
+  +Submit()
+  +Decide()
+  +PublishInitial()
+}
+}
+EventController ..> EventService
+package "Features.Tickets" {
+class TicketController {
+  +PlaceOrder(PlaceOrderRequest)
+}
+class OrderService {
+  +Inventory()
+  +Place()
+  +Detail()
+}
+}
+TicketController ..> OrderService
+package "Features.Admissions" {
+class AdmissionController {
+  +CheckIn(CheckInRequest)
+}
+class AdmissionService {
+  +Lookup()
+  +CheckIn()
+  +Log()
+}
+}
+AdmissionController ..> AdmissionService
+class AppDbContext <<Data>>
+EventService ..> AppDbContext
+OrderService ..> AppDbContext
+AdmissionService ..> AppDbContext
+OrderService ..> EventService
+AdmissionService ..> EventService
+@enduml

@@ -1,0 +1,744 @@
+4. THIẾT KẾ CƠ SỞ DỮ LIỆU
+Hệ thống quản lý sự kiện (QLSK)
+
+4.1. Tổng quan kiến trúc
+
+QLSK dùng EF Core theo hướng Code First. Các lớp C# trong Domain/Entities,
+AppDbContext và Fluent API trong Data/Configs định nghĩa mô hình ánh xạ.
+Service xử lý nghiệp vụ, dùng DbSet và LINQ để truy vấn, cập nhật SQL Server.
+Lược đồ nghiệp vụ nằm trong schema dbo.
+
+Dự án triển khai trên SQL Server. SQLite là phương án nếu cần một môi trường
+riêng. Phương án đó cần provider và bộ migration tương ứng, đồng thời phải
+ánh xạ lại kiểu dữ liệu, biểu thức CHECK, chỉ mục lọc và cơ chế khóa theo
+khả năng của SQLite. Các đặc tả bên dưới dùng kiểu SQL Server.
+
+4.2. Ánh xạ lớp sang bảng và triển khai migration
+
+1. Xác định thực thể, thuộc tính và liên kết từ Class Diagram
+   (docs/bao-cao/uml/class-domain.puml). Mỗi thực thể nghiệp vụ ánh xạ sang
+   một bảng. Ví dụ, SuKien có nhiều SuatDien, nên SuatDien giữ SuKienId.
+2. Khai báo DbSet trong AppDbContext và cấu hình bảng, kiểu/độ dài, PK,
+   FK, CHECK và chỉ mục bằng Fluent API. Kiểu C# nullable và cấu hình
+   bắt buộc quyết định khả năng nhận NULL. Ví dụ SuatDien.SuKienId là
+   int bắt buộc, DonHang.HopDongId là int? tùy chọn.
+3. EF Core dựng mô hình quan hệ từ lớp và cấu hình. Có thể sinh DDL tạo
+   mới bằng Database.GenerateCreateScript() để đối chiếu với migration.
+   Với DB đã có dữ liệu, cập nhật script T-SQL theo phiên bản để giữ dữ liệu.
+4. Lệnh khởi tạo của dự án là dotnet run -- --qlsk-init, với
+   ConnectionStrings:QLSK đã cấu hình. DatabaseSetup tạo DB nếu cần, áp
+   dụng 000-initial-schema.sql khi chưa có bảng, đối chiếu danh sách bảng
+   với mô hình và chạy các script còn thiếu trong một giao dịch có khóa.
+   001 bổ sung sáu cột cho bản cũ nếu thiếu, 002 nạp danh mục ban đầu.
+   Phiên bản được lưu trong extended property QLSK.SchemaVersion.
+
+4.3. Thiết kế chung và tính toàn vẹn
+
+Hệ thống có 37 bảng nghiệp vụ, 345 cột, 37 PK và 75 FK. Mọi bảng dùng
+Id int IDENTITY làm PK. FK dùng NO ACTION khi xóa, nên SQL Server từ chối
+xóa cha nếu còn bản ghi tham chiếu. Phần 4.4 liệt kê đủ cột và nhóm bảng.
+
+- Danh mục và giao dịch được tách riêng. Một đơn có nhiều dòng chi tiết,
+  mỗi dòng giữ loại vé, số lượng và đơn giá đã chốt. Mô hình giữ các bản
+  chụp nghiệp vụ như sơ đồ suất diễn và nội dung phiên bản sự kiện.
+- Chuỗi dùng nvarchar. Thời điểm dùng datetime2(3), ngày dùng date, tiền
+  đồng dùng decimal(19,0). Voucher.GiaTri dùng decimal(19,2) và
+  HopDong.TyLePhi dùng decimal(5,2). Vai trò tài khoản dùng số nguyên 1–5.
+- Khóa ghép bảo vệ phạm vi. Ví dụ Ve(LoaiVeId, SuatDienId) trỏ đến
+  LoaiVe(Id, SuatDienId), bảo đảm vé và loại vé cùng suất.
+- UNIQUE ngăn trùng tên đăng nhập, mã vé và mã webhook. Chỉ mục UNIQUE
+  có lọc giới hạn ghế đang giữ, ghế có vé hiệu lực, lần thanh toán thành
+  công theo đơn/yêu cầu thuê và lần check-in thành công theo vé.
+- CHECK bảo vệ trạng thái, khoảng thời gian, tiền, điểm đánh giá và các
+  cột JSON được khai báo. Ví dụ ThanhTien = SoLuong × DonGia và
+  TongTien = TienVe − TienGiam + PhiDichVu trên DonHang. Giao dịch thanh
+  toán phải gắn đúng một trong DonHang và YeuCauThue.
+- Service kiểm tra các điều kiện xuyên bản ghi như tổng hạn mức vé, lịch
+  thuê chồng lấn và chuyển trạng thái. Các thao tác cạnh tranh được bảo vệ
+  bằng giao dịch và cơ chế khóa theo nghiệp vụ.
+
+4.4. Đặc tả bảng và cột
+
+PK là khóa chính. FK1, FK2… trỏ tới các dòng khóa ngoại ngay dưới bảng.
+UNIQUE liệt kê chính xác cột hoặc tổ hợp cột và điều kiện lọc nếu có.
+NULL là tùy chọn. NOT NULL là bắt buộc. DEFAULT là giá trị mặc định SQL.
+
+4.4.1. Tài khoản và phân quyền (4 bảng)
+
+01. TaiKhoan — Đăng nhập, liên hệ và quyền tài khoản
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+Email | nvarchar(255) | NULL | UNIQUE (xem điều kiện bên dưới) | Địa chỉ email
+SoDienThoai | nvarchar(15) | NULL | UNIQUE (xem điều kiện bên dưới) | Số điện thoại
+HoTen | nvarchar(100) | NOT NULL | — | Họ tên tài khoản
+TenDangNhap | nvarchar(50) | NOT NULL | UNIQUE (xem điều kiện bên dưới) | Tên dùng để đăng nhập
+MatKhauBam | nvarchar(500) | NOT NULL | — | Giá trị băm mật khẩu
+VaiTro | int | NOT NULL | DEFAULT 1 | Mã vai trò, từ người dùng (1) đến quản trị viên (5)
+TrangThai | nvarchar(32) | NOT NULL | DEFAULT N'HoatDong' | Trạng thái của TaiKhoan
+NgayTao | datetime2(3) | NOT NULL | DEFAULT (SYSUTCDATETIME()) | Thời điểm tạo bản ghi
+EmailXacMinhLuc | datetime2(3) | NULL | — | Thời điểm xác minh email
+SoDienThoaiXacMinhLuc | datetime2(3) | NULL | — | Thời điểm xác minh số điện thoại
+MaBamKhoiPhuc | nvarchar(128) | NULL | — | Giá trị băm mã khôi phục
+HanKhoiPhuc | datetime2(3) | NULL | — | Thời điểm mã khôi phục hết hạn
+PhienBanDangNhap | int | NOT NULL | — | Số phiên bản dùng để vô hiệu hóa phiên cũ
+QuyenQuanLy | nvarchar(max) | NULL | — | JSON chứa quyền quản lý được cấp
+SuKienYeuThich | nvarchar(max) | NULL | — | Danh sách mã sự kiện yêu thích
+SuKienDaXem | nvarchar(max) | NULL | — | Danh sách mã sự kiện đã xem
+  UNIQUE (Email) WHERE [Email] IS NOT NULL  [IX_TaiKhoan_Email]
+  UNIQUE (SoDienThoai) WHERE [SoDienThoai] IS NOT NULL  [IX_TaiKhoan_SoDienThoai]
+  UNIQUE (TenDangNhap)  [IX_TaiKhoan_TenDangNhap]
+  CHECK (([MaBamKhoiPhuc] IS NULL AND [HanKhoiPhuc] IS NULL) OR ([MaBamKhoiPhuc] IS NOT NULL AND [HanKhoiPhuc] IS NOT NULL))  [CK_TaiKhoan_KhoiPhuc]
+  CHECK (([Email] IS NOT NULL OR [SoDienThoai] IS NOT NULL) AND ([Email] IS NULL OR TRIM([Email]) <> N'') AND ([SoDienThoai] IS NULL OR TRIM([SoDienThoai]) <> N''))  [CK_TaiKhoan_LienHe]
+  CHECK (([EmailXacMinhLuc] IS NULL OR NULLIF(TRIM([Email]), N'') IS NOT NULL) AND ([SoDienThoaiXacMinhLuc] IS NULL OR NULLIF(TRIM([SoDienThoai]), N'') IS NOT NULL))  [CK_TaiKhoan_LienHeXacMinh]
+  CHECK ([QuyenQuanLy] IS NULL OR ISJSON([QuyenQuanLy], OBJECT) = 1)  [CK_TaiKhoan_QuyenQuanLy]
+  CHECK ([TrangThai] IN (N'HoatDong', N'DaKhoa', N'ChoXacMinh') AND [PhienBanDangNhap] >= 0)  [CK_TaiKhoan_TrangThai]
+  CHECK ([VaiTro] BETWEEN 1 AND 5)  [CK_TaiKhoan_VaiTro]
+
+02. HoSoBTC — Hồ sơ pháp lý và xét duyệt ban tổ chức
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TaiKhoanId | int | NOT NULL | FK2 | Tài khoản chủ hồ sơ tổ chức
+TenToChuc | nvarchar(200) | NOT NULL | — | Tên tổ chức
+NguoiDaiDien | nvarchar(120) | NOT NULL | — | Họ tên người đại diện
+MaSoThue | nvarchar(20) | NULL | — | Mã số thuế tổ chức
+DiaChi | nvarchar(300) | NOT NULL | — | Địa chỉ
+ThongTinLienHe | nvarchar(300) | NOT NULL | — | Thông tin liên hệ của tổ chức
+ThongTinNhanTienMaHoa | nvarchar(max) | NULL | — | Thông tin nhận tiền đã được bảo vệ
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của HoSoBTC
+LyDoTuChoi | nvarchar(max) | NULL | — | Lý do từ chối hồ sơ
+NgayNop | datetime2(3) | NULL | — | Thời điểm nộp hồ sơ
+HanDuyet | datetime2(3) | NULL | — | Hạn xét duyệt hồ sơ
+NguoiDuyetId | int | NULL | FK1 | Tài khoản xét duyệt
+NgayDuyet | datetime2(3) | NULL | — | Thời điểm xét duyệt
+  FK1 (NguoiDuyetId) → TaiKhoan(Id)
+  FK2 (TaiKhoanId) → TaiKhoan(Id)
+  CHECK ([NgayNop] IS NULL OR [HanDuyet] IS NULL OR [NgayNop] <= [HanDuyet])  [CK_HoSoBTC_DieuKien1]
+  CHECK ([TrangThai] IN (N'Nhap', N'ChoDuyet', N'CanBoSung', N'TuChoi', N'DaDuyet'))  [CK_HoSoBTC_TrangThai]
+
+03. GiayToBTC — Thông tin tệp giấy tờ
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+HoSoBTCId | int | NOT NULL | FK1 | Tham chiếu bản ghi HoSoBTC
+LoaiGiayTo | nvarchar(32) | NOT NULL | — | Loại giấy tờ
+KhoaLuuTru | nvarchar(500) | NOT NULL | — | Khóa tra cứu tệp trong nơi lưu trữ
+TenTep | nvarchar(255) | NOT NULL | — | Tên tệp giấy tờ
+LoaiNoiDung | nvarchar(32) | NOT NULL | — | Kiểu MIME của tệp
+NgayTaiLen | datetime2(3) | NOT NULL | — | Thời điểm tải tệp lên
+  FK1 (HoSoBTCId) → HoSoBTC(Id)
+
+04. PhanCongSuKien — Quyền nhân sự theo sự kiện hoặc suất
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+SuKienId | int | NOT NULL | FK3, FK4 | Tham chiếu bản ghi SuKien
+SuatDienId | int | NULL | FK4 | Tham chiếu bản ghi SuatDien
+TaiKhoanId | int | NULL | FK2 | Tài khoản nhân sự được phân công
+EmailMoi | nvarchar(255) | NULL | — | Email nhận lời mời phân công
+MaBamLoiMoi | nvarchar(128) | NULL | — | Giá trị băm mã lời mời phân công
+HanLoiMoi | datetime2(3) | NULL | — | Thời điểm hết hạn lời mời phân công
+NguoiPhanCongId | int | NOT NULL | FK1 | Tài khoản cấp quyền nhân sự
+LoaiQuyen | nvarchar(64) | NOT NULL | — | Mã quyền nghiệp vụ được giao
+NgayPhanCong | datetime2(3) | NOT NULL | — | Thời điểm tạo phân công
+NgayThuHoi | datetime2(3) | NULL | — | Thời điểm thu hồi phân công
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của PhanCongSuKien
+  FK1 (NguoiPhanCongId) → TaiKhoan(Id)
+  FK2 (TaiKhoanId) → TaiKhoan(Id)
+  FK3 (SuKienId) → SuKien(Id)
+  FK4 (SuatDienId, SuKienId) → SuatDien(Id, SuKienId)
+  UNIQUE (TaiKhoanId, SuKienId, SuatDienId, LoaiQuyen) WHERE [TaiKhoanId] IS NOT NULL AND [SuatDienId] IS NOT NULL AND [TrangThai] = N'DangHieuLuc'  [IX_PhanCongSuKien_TheoSuat]
+  UNIQUE (TaiKhoanId, SuKienId, LoaiQuyen) WHERE [TaiKhoanId] IS NOT NULL AND [SuatDienId] IS NULL AND [TrangThai] = N'DangHieuLuc'  [IX_PhanCongSuKien_ToanSuKien]
+  CHECK ([TaiKhoanId] IS NOT NULL OR NULLIF(TRIM([EmailMoi]), N'') IS NOT NULL)  [CK_PhanCongSuKien_DieuKien1]
+  CHECK ([TrangThai] <> N'DangHieuLuc' OR ([TaiKhoanId] IS NOT NULL AND [NgayThuHoi] IS NULL))  [CK_PhanCongSuKien_DieuKien2]
+  CHECK ([NgayThuHoi] IS NULL OR [NgayThuHoi] >= [NgayPhanCong])  [CK_PhanCongSuKien_DieuKien3]
+  CHECK ([TrangThai] IN (N'ChoNhan', N'DangHieuLuc', N'DaThuHoi', N'HetHan', N'TuChoi'))  [CK_PhanCongSuKien_TrangThai]
+
+4.4.2. Quản lý sự kiện (4 bảng)
+
+05. DanhMucSuKien — Danh mục sự kiện công khai
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TenDanhMuc | nvarchar(120) | NOT NULL | — | Tên danh mục sự kiện
+MoTa | nvarchar(max) | NULL | — | Mô tả bổ sung
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của DanhMucSuKien
+  CHECK ([TrangThai] IN (N'Hien', N'An'))  [CK_DanhMucSuKien_TrangThai]
+
+06. SuKien — Thông tin sự kiện
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY, FK3 | Định danh tự tăng của bản ghi
+BTCId | int | NOT NULL | FK2 | Tham chiếu bản ghi HoSoBTC
+DanhMucId | int | NOT NULL | FK1 | Tham chiếu bản ghi DanhMucSuKien
+TenSuKien | nvarchar(200) | NOT NULL | — | Tên sự kiện
+MoTa | nvarchar(max) | NOT NULL | — | Mô tả bổ sung
+AnhBia | nvarchar(500) | NOT NULL | — | Đường dẫn ảnh bìa sự kiện
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của SuKien
+NgayTao | datetime2(3) | NOT NULL | — | Thời điểm tạo bản ghi
+PhienBanCongKhaiId | int | NULL | FK3 | Mã phiên bản đang công bố
+ChoPhepTuHuyVe | bit | NOT NULL | — | Cờ cho phép người mua tự hủy vé
+HanHoanKhiHoan | datetime2(3) | NULL | — | Hạn hoàn tiền khi sự kiện bị hoãn
+  FK1 (DanhMucId) → DanhMucSuKien(Id)
+  FK2 (BTCId) → HoSoBTC(Id)
+  FK3 (PhienBanCongKhaiId, Id) → PhienBanSuKien(Id, SuKienId)
+  CHECK ([TrangThai] IN (N'Nhap', N'ChoDuyet', N'DaDuyet', N'DangMoBan', N'Hoan', N'DinhChi', N'DaHuy', N'HoanTat', N'TuChoi'))  [CK_SuKien_TrangThai]
+
+07. PhienBanSuKien — Lịch sử nội dung và xét duyệt
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+SuKienId | int | NOT NULL | FK3 | Tham chiếu bản ghi SuKien
+SoPhienBan | int | NOT NULL | — | Số thứ tự phiên bản trong sự kiện
+LoaiYeuCau | nvarchar(32) | NOT NULL | — | Loại yêu cầu nghiệp vụ
+NoiDung | nvarchar(max) | NOT NULL | — | JSON nội dung phiên bản sự kiện
+LyDo | nvarchar(max) | NULL | — | Lý do của yêu cầu
+TrangThaiDuyet | nvarchar(32) | NOT NULL | — | Trạng thái xét duyệt phiên bản
+NguoiGuiId | int | NOT NULL | FK2 | Tài khoản gửi phiên bản sự kiện
+NgayGui | datetime2(3) | NULL | — | Thời điểm gửi
+NguoiDuyetId | int | NULL | FK1 | Tài khoản xét duyệt
+NgayDuyet | datetime2(3) | NULL | — | Thời điểm xét duyệt
+KetQuaDuyet | nvarchar(max) | NULL | — | Nội dung kết quả duyệt phiên bản
+  FK1 (NguoiDuyetId) → TaiKhoan(Id)
+  FK2 (NguoiGuiId) → TaiKhoan(Id)
+  FK3 (SuKienId) → SuKien(Id)
+  UNIQUE (Id, SuKienId)  [AK_PhienBanSuKien_Id_SuKienId]
+  UNIQUE (SuKienId, SoPhienBan)  [IX_PhienBanSuKien_SoPhienBan]
+  CHECK ([SoPhienBan] > 0)  [CK_PhienBanSuKien_DieuKien1]
+  CHECK ([LoaiYeuCau] IN (N'TaoMoi', N'CapNhat', N'Hoan', N'Huy'))  [CK_PhienBanSuKien_LoaiYeuCau]
+  CHECK (ISJSON([NoiDung], OBJECT) = 1)  [CK_PhienBanSuKien_NoiDung]
+  CHECK ([TrangThaiDuyet] IN (N'Nhap', N'ChoDuyet', N'DaDuyet', N'TuChoi'))  [CK_PhienBanSuKien_TrangThaiDuyet]
+
+08. SuatDien — Lịch diễn và sơ đồ đã chốt
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+SuKienId | int | NOT NULL | FK2 | Tham chiếu bản ghi SuKien
+DiaDiemId | int | NOT NULL | FK1 | Tham chiếu bản ghi DiaDiem
+ThoiGianBatDau | datetime2(3) | NOT NULL | — | Thời điểm bắt đầu
+ThoiGianKetThuc | datetime2(3) | NOT NULL | — | Thời điểm kết thúc
+ThoiGianMoBan | datetime2(3) | NOT NULL | — | Thời điểm mở bán của suất
+ThoiGianDongBan | datetime2(3) | NOT NULL | — | Thời điểm đóng bán của suất
+SoDoChot | nvarchar(max) | NOT NULL | — | JSON chụp dữ liệu sơ đồ tại thời điểm chốt suất
+SucChua | int | NOT NULL | — | Sức chứa tối đa
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của SuatDien
+  FK1 (DiaDiemId) → DiaDiem(Id)
+  FK2 (SuKienId) → SuKien(Id)
+  UNIQUE (Id, DiaDiemId)  [AK_SuatDien_Id_DiaDiemId]
+  UNIQUE (Id, SuKienId)  [AK_SuatDien_Id_SuKienId]
+  CHECK ([SucChua] > 0)  [CK_SuatDien_DieuKien1]
+  CHECK ([ThoiGianBatDau] < [ThoiGianKetThuc])  [CK_SuatDien_DieuKien2]
+  CHECK ([ThoiGianMoBan] < [ThoiGianDongBan] AND [ThoiGianDongBan] <= [ThoiGianBatDau])  [CK_SuatDien_DieuKien3]
+  CHECK (ISJSON([SoDoChot], OBJECT) = 1)  [CK_SuatDien_SoDoChot]
+  CHECK ([TrangThai] IN (N'Nhap', N'DaXacNhan', N'DangMoBan', N'DongBan', N'Hoan', N'DaHuy', N'HoanTat'))  [CK_SuatDien_TrangThai]
+
+4.4.3. Địa điểm và lịch thuê (6 bảng)
+
+09. DiaDiem — Địa điểm và giá thuê
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TenDiaDiem | nvarchar(200) | NOT NULL | — | Tên địa điểm
+DiaChi | nvarchar(300) | NOT NULL | — | Địa chỉ
+SucChua | int | NOT NULL | — | Sức chứa tối đa
+GiaThue | decimal(19,0) | NOT NULL | — | Giá thuê địa điểm
+TienIch | nvarchar(max) | NULL | — | Thông tin tiện ích
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của DiaDiem
+  CHECK ([SucChua] > 0 AND [GiaThue] >= 0)  [CK_DiaDiem_DieuKien1]
+  CHECK ([TrangThai] IN (N'HoatDong', N'TamDung', N'DaAn'))  [CK_DiaDiem_TrangThai]
+
+10. KhuVuc — Phân khu địa điểm
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+DiaDiemId | int | NOT NULL | FK1 | Tham chiếu bản ghi DiaDiem
+TenKhuVuc | nvarchar(120) | NOT NULL | — | Tên khu vực trong địa điểm
+SucChua | int | NOT NULL | — | Sức chứa tối đa
+  FK1 (DiaDiemId) → DiaDiem(Id)
+  UNIQUE (DiaDiemId, TenKhuVuc)  [IX_KhuVuc_TenTheoDiaDiem]
+  CHECK ([SucChua] > 0)  [CK_KhuVuc_DieuKien1]
+
+11. CumGhe — Nhóm ghế trong khu vực
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+KhuVucId | int | NOT NULL | FK1 | Tham chiếu bản ghi KhuVuc
+TenCum | nvarchar(120) | NOT NULL | — | Tên cụm ghế
+LoaiCum | nvarchar(32) | NOT NULL | — | Loại cụm ghế
+SoCho | int | NOT NULL | — | Số chỗ của cụm
+  FK1 (KhuVucId) → KhuVuc(Id)
+  UNIQUE (Id, KhuVucId)  [AK_CumGhe_Id_KhuVucId]
+  CHECK ([SoCho] >= 2)  [CK_CumGhe_DieuKien1]
+  CHECK ([LoaiCum] IN (N'GheDoi', N'GheCum'))  [CK_CumGhe_LoaiCum]
+
+12. Ghe — Vị trí ghế vật lý
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+KhuVucId | int | NOT NULL | FK1, FK2 | Tham chiếu bản ghi KhuVuc
+CumGheId | int | NULL | FK1 | Tham chiếu bản ghi CumGhe
+MaGhe | nvarchar(32) | NOT NULL | — | Mã ghế trong khu vực
+LoaiGhe | nvarchar(32) | NOT NULL | — | Loại ghế
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của Ghe
+  FK1 (CumGheId, KhuVucId) → CumGhe(Id, KhuVucId)
+  FK2 (KhuVucId) → KhuVuc(Id)
+  UNIQUE (KhuVucId, MaGhe)  [IX_Ghe_MaTheoKhuVuc]
+  CHECK ([LoaiGhe] IN (N'GheDon', N'GheDoi', N'GheCum'))  [CK_Ghe_LoaiGhe]
+  CHECK ([TrangThai] IN (N'SuDung', N'BaoTri', N'NgungSuDung'))  [CK_Ghe_TrangThai]
+
+13. YeuCauThue — Hồ sơ thuê và tiền cọc
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TaiKhoanId | int | NOT NULL | FK4 | Tài khoản gửi yêu cầu thuê
+DiaDiemId | int | NOT NULL | FK2 | Tham chiếu bản ghi DiaDiem
+ThoiGianBatDau | datetime2(3) | NOT NULL | — | Thời điểm bắt đầu
+ThoiGianKetThuc | datetime2(3) | NOT NULL | — | Thời điểm kết thúc
+TongTien | decimal(19,0) | NOT NULL | — | Tổng số tiền phải trả
+TienCoc | decimal(19,0) | NOT NULL | — | Số tiền đặt cọc thuê
+HanDatCoc | datetime2(3) | NULL | — | Hạn thanh toán tiền cọc
+ChinhSachId | int | NOT NULL | FK1 | Tham chiếu bản ghi ChinhSach
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của YeuCauThue
+NguoiDuyetId | int | NULL | FK3 | Tài khoản xét duyệt
+LyDoXuLy | nvarchar(max) | NULL | — | Lý do hoặc ghi chú xử lý yêu cầu
+NgayHuy | datetime2(3) | NULL | — | Thời điểm hủy yêu cầu
+NgayTao | datetime2(3) | NULL | — | Thời điểm tạo bản ghi
+NoiDungYeuCau | nvarchar(max) | NULL | — | Nội dung yêu cầu thuê được bảo vệ
+  FK1 (ChinhSachId) → ChinhSach(Id)
+  FK2 (DiaDiemId) → DiaDiem(Id)
+  FK3 (NguoiDuyetId) → TaiKhoan(Id)
+  FK4 (TaiKhoanId) → TaiKhoan(Id)
+  UNIQUE (Id, DiaDiemId)  [AK_YeuCauThue_Id_DiaDiemId]
+  CHECK ([ThoiGianBatDau] < [ThoiGianKetThuc])  [CK_YeuCauThue_DieuKien1]
+  CHECK ([TongTien] >= 0 AND [TienCoc] BETWEEN 0 AND [TongTien])  [CK_YeuCauThue_DieuKien2]
+  CHECK ([TrangThai] <> N'ChoCoc' OR [HanDatCoc] IS NOT NULL)  [CK_YeuCauThue_HanDatCoc]
+  CHECK ([TienCoc] = ROUND([TongTien] * 0.30, 0))  [CK_YeuCauThue_TienCoc]
+  CHECK ([TrangThai] IN (N'ChoDuyet', N'ChoCoc', N'DaXacNhan', N'TuChoi', N'HetHan', N'DaHuy'))  [CK_YeuCauThue_TrangThai]
+
+14. LichDatDiaDiem — Khung sử dụng địa điểm
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+DiaDiemId | int | NOT NULL | FK1, FK2, FK3 | Tham chiếu bản ghi DiaDiem
+YeuCauThueId | int | NULL | FK2 | Tham chiếu bản ghi YeuCauThue
+SuatDienId | int | NULL | FK3 | Tham chiếu bản ghi SuatDien
+BatDau | datetime2(3) | NOT NULL | — | Thời điểm bắt đầu khung lịch
+KetThuc | datetime2(3) | NOT NULL | — | Thời điểm kết thúc khung lịch
+LoaiLich | nvarchar(32) | NOT NULL | — | Loại khung lịch sử dụng địa điểm
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của LichDatDiaDiem
+  FK1 (DiaDiemId) → DiaDiem(Id)
+  FK2 (YeuCauThueId, DiaDiemId) → YeuCauThue(Id, DiaDiemId)
+  FK3 (SuatDienId, DiaDiemId) → SuatDien(Id, DiaDiemId)
+  CHECK ([BatDau] < [KetThuc])  [CK_LichDatDiaDiem_DieuKien1]
+  CHECK ([LoaiLich] IN (N'Thue', N'SuatDien', N'BaoTri'))  [CK_LichDatDiaDiem_LoaiLich]
+  CHECK ([TrangThai] IN (N'DangGiu', N'DaXacNhan', N'HetHan', N'DaHuy'))  [CK_LichDatDiaDiem_TrangThai]
+
+4.4.4. Đặt vé và check-in (8 bảng)
+
+15. LoaiVe — Giá, hạn mức và lịch bán theo suất
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+SuatDienId | int | NOT NULL | FK2 | Tham chiếu bản ghi SuatDien
+KhuVucId | int | NOT NULL | FK1 | Tham chiếu bản ghi KhuVuc
+TenLoaiVe | nvarchar(120) | NOT NULL | — | Tên hạng vé
+NhomVe | nvarchar(32) | NOT NULL | — | Nhóm vé theo hình thức phục vụ
+GiaVe | decimal(19,0) | NOT NULL | — | Giá bán một vé
+SoLuong | int | NOT NULL | — | Hạn mức vé có thể phát hành
+QuyenLoi | nvarchar(max) | NULL | — | Quyền lợi kèm loại vé
+BatDauBan | datetime2(3) | NOT NULL | — | Thời điểm mở bán loại vé
+KetThucBan | datetime2(3) | NOT NULL | — | Thời điểm đóng bán loại vé
+  FK1 (KhuVucId) → KhuVuc(Id)
+  FK2 (SuatDienId) → SuatDien(Id)
+  UNIQUE (Id, SuatDienId)  [AK_LoaiVe_Id_SuatDienId]
+  CHECK ([GiaVe] >= 0 AND [SoLuong] >= 0)  [CK_LoaiVe_DieuKien1]
+  CHECK ([BatDauBan] < [KetThucBan])  [CK_LoaiVe_DieuKien2]
+  CHECK ([NhomVe] IN (N'TieuChuan', N'VIP', N'VeMoi') AND ([NhomVe] <> N'VeMoi' OR [GiaVe] = 0))  [CK_LoaiVe_DieuKien3]
+
+16. DonHang — Đơn mua và giá đã chốt
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TaiKhoanId | int | NOT NULL | FK2 | Tài khoản mua vé
+SuatDienId | int | NOT NULL | FK4 | Tham chiếu bản ghi SuatDien
+HopDongId | int | NULL | FK3 | Tham chiếu bản ghi HopDong
+ChinhSachId | int | NOT NULL | FK1 | Tham chiếu bản ghi ChinhSach
+TienVe | decimal(19,0) | NOT NULL | — | Tổng tiền vé trước giảm giá
+TienGiam | decimal(19,0) | NOT NULL | — | Tổng số tiền giảm
+PhiDichVu | decimal(19,0) | NOT NULL | — | Phí dịch vụ tính cho đơn
+PhiNenTang | decimal(19,0) | NOT NULL | — | Phí nền tảng
+TongTien | decimal(19,0) | NOT NULL | — | Tổng số tiền phải trả
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của DonHang
+NgayTao | datetime2(3) | NOT NULL | — | Thời điểm tạo bản ghi
+HanThanhToan | datetime2(3) | NOT NULL | — | Thời điểm hết hạn thanh toán đơn
+KhoaTaoDon | nvarchar(64) | NULL | — | Khóa dùng khi gửi lại yêu cầu tạo đơn
+DauVanTayTaoDon | nvarchar(64) | NULL | — | Dấu vân tay của nội dung yêu cầu tạo đơn
+  FK1 (ChinhSachId) → ChinhSach(Id)
+  FK2 (TaiKhoanId) → TaiKhoan(Id)
+  FK3 (HopDongId) → HopDong(Id)
+  FK4 (SuatDienId) → SuatDien(Id)
+  CHECK ([TienVe] >= 0 AND [TienGiam] BETWEEN 0 AND [TienVe] AND [PhiDichVu] >= 0 AND [PhiNenTang] >= 0 AND [TongTien] = [TienVe] - [TienGiam] + [PhiDichVu])  [CK_DonHang_DieuKien1]
+  CHECK ([HanThanhToan] > [NgayTao])  [CK_DonHang_DieuKien2]
+  CHECK ([TrangThai] IN (N'ChoThanhToan', N'DaThanhToan', N'HetHan', N'DaHuy', N'DaThuTienHetCho', N'ChoHoanTien', N'HoanMotPhan', N'DaHoanTien'))  [CK_DonHang_TrangThai]
+
+17. ChiTietDonHang — Dòng loại vé của đơn
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+DonHangId | int | NOT NULL | FK1 | Tham chiếu bản ghi DonHang
+LoaiVeId | int | NOT NULL | FK2 | Tham chiếu bản ghi LoaiVe
+SoLuong | int | NOT NULL | — | Số vé mua ở dòng đơn
+DonGia | decimal(19,0) | NOT NULL | — | Đơn giá một vé tại thời điểm đặt
+ThanhTien | decimal(19,0) | NOT NULL | — | Số lượng nhân đơn giá
+  FK1 (DonHangId) → DonHang(Id)
+  FK2 (LoaiVeId) → LoaiVe(Id)
+  CHECK ([SoLuong] > 0 AND [DonGia] >= 0 AND [ThanhTien] = [SoLuong] * [DonGia])  [CK_ChiTietDonHang_DieuKien1]
+
+18. GiuGhe — Lượt giữ chỗ có thời hạn
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+SuatDienId | int | NOT NULL | FK3 | Tham chiếu bản ghi SuatDien
+GheId | int | NULL | FK2 | Tham chiếu bản ghi Ghe
+ChiTietDonHangId | int | NOT NULL | FK1 | Tham chiếu bản ghi ChiTietDonHang
+HetHan | datetime2(3) | NOT NULL | — | Thời điểm hết hạn giữ chỗ
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của GiuGhe
+  FK1 (ChiTietDonHangId) → ChiTietDonHang(Id)
+  FK2 (GheId) → Ghe(Id)
+  FK3 (SuatDienId) → SuatDien(Id)
+  UNIQUE (SuatDienId, GheId) WHERE [GheId] IS NOT NULL AND [TrangThai] = N'DangGiu'  [IX_GiuGhe_GheDangGiu]
+  CHECK ([TrangThai] IN (N'DangGiu', N'DaChot', N'DaNha', N'HetHan'))  [CK_GiuGhe_TrangThai]
+
+19. Ve — Vé phát hành và mã vào cổng
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+ChiTietDonHangId | int | NULL | FK1 | Tham chiếu bản ghi ChiTietDonHang
+GiuGheId | int | NULL | FK3, UNIQUE (xem điều kiện bên dưới) | Tham chiếu bản ghi GiuGhe
+LoaiVeId | int | NOT NULL | FK4 | Tham chiếu bản ghi LoaiVe
+SuatDienId | int | NOT NULL | FK4, FK5 | Tham chiếu bản ghi SuatDien
+GheId | int | NULL | FK2 | Tham chiếu bản ghi Ghe
+MaVe | nvarchar(64) | NOT NULL | UNIQUE (xem điều kiện bên dưới) | Mã định danh vé
+MaQR | nvarchar(128) | NOT NULL | UNIQUE (xem điều kiện bên dưới) | Mã dùng để soát vé bằng QR
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của Ve
+NgayPhatHanh | datetime2(3) | NOT NULL | — | Thời điểm phát hành vé
+DaCheckInLuc | datetime2(3) | NULL | — | Thời điểm check-in thành công
+  FK1 (ChiTietDonHangId) → ChiTietDonHang(Id)
+  FK2 (GheId) → Ghe(Id)
+  FK3 (GiuGheId) → GiuGhe(Id)
+  FK4 (LoaiVeId, SuatDienId) → LoaiVe(Id, SuatDienId)
+  FK5 (SuatDienId) → SuatDien(Id)
+  UNIQUE (SuatDienId, GheId) WHERE [GheId] IS NOT NULL AND [TrangThai] IN (N'DaPhatHanh', N'DaCheckIn')  [IX_Ve_GheDaCap]
+  UNIQUE (GiuGheId) WHERE [GiuGheId] IS NOT NULL  [IX_Ve_GiuGhe]
+  UNIQUE (MaQR)  [IX_Ve_MaQR]
+  UNIQUE (MaVe)  [IX_Ve_MaVe]
+  CHECK (([TrangThai] = N'DaCheckIn' AND [DaCheckInLuc] IS NOT NULL) OR ([TrangThai] = N'DaPhatHanh' AND [DaCheckInLuc] IS NULL) OR [TrangThai] IN (N'DaHuy', N'DaThuHoi'))  [CK_Ve_DieuKien1]
+  CHECK ([GiuGheId] IS NULL OR [ChiTietDonHangId] IS NOT NULL)  [CK_Ve_DieuKien2]
+  CHECK ([TrangThai] IN (N'DaPhatHanh', N'DaCheckIn', N'DaHuy', N'DaThuHoi'))  [CK_Ve_TrangThai]
+
+20. VeMoi — Thông tin khách mời và quá trình nhận vé
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+VeId | int | NOT NULL | FK2, UNIQUE (xem điều kiện bên dưới) | Tham chiếu bản ghi Ve
+HoTenKhachMoi | nvarchar(120) | NOT NULL | — | Họ tên khách được mời
+Email | nvarchar(255) | NULL | — | Email của khách mời
+SoDienThoai | nvarchar(15) | NULL | — | Số điện thoại của khách mời
+TaiKhoanNhanId | int | NULL | FK1 | Tài khoản đã gắn với lời mời
+MaBamNhanVe | nvarchar(128) | NULL | — | Giá trị băm mã nhận vé
+HanNhanVe | datetime2(3) | NULL | — | Hạn nhận vé mời
+DaGuiLuc | datetime2(3) | NULL | — | Thời điểm gửi lời mời
+DaNhanLuc | datetime2(3) | NULL | — | Thời điểm nhận vé mời
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của VeMoi
+  FK1 (TaiKhoanNhanId) → TaiKhoan(Id)
+  FK2 (VeId) → Ve(Id)
+  UNIQUE (VeId)  [IX_VeMoi_Ve]
+  CHECK (NULLIF(TRIM([Email]), N'') IS NOT NULL OR NULLIF(TRIM([SoDienThoai]), N'') IS NOT NULL)  [CK_VeMoi_DieuKien1]
+  CHECK ([TrangThai] IN (N'ChoGui', N'DaGui', N'DaNhan', N'DaThuHoi', N'HetHan'))  [CK_VeMoi_TrangThai]
+
+21. NhatKyCheckIn — Nhật ký từng lượt soát vé
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+VeId | int | NOT NULL | FK2, UNIQUE (xem điều kiện bên dưới) | Tham chiếu bản ghi Ve
+NhanVienId | int | NOT NULL | FK1 | Tài khoản nhân sự thực hiện soát vé
+ThoiGianQuet | datetime2(3) | NOT NULL | — | Thời điểm soát vé
+KetQua | nvarchar(32) | NOT NULL | — | Kết quả soát vé
+HinhThuc | nvarchar(32) | NOT NULL | — | Hình thức soát vé, quét hoặc thủ công
+  FK1 (NhanVienId) → TaiKhoan(Id)
+  FK2 (VeId) → Ve(Id)
+  UNIQUE (VeId) WHERE [KetQua] = N'ThanhCong'  [IX_NhatKyCheckIn_ThanhCong]
+  CHECK ([HinhThuc] IN (N'QuetQR', N'ThuCong'))  [CK_NhatKyCheckIn_HinhThuc]
+
+22. Voucher — Điều kiện và hạn mức giảm giá
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+MaVoucher | nvarchar(64) | NOT NULL | UNIQUE (xem điều kiện bên dưới) | Mã ưu đãi
+SuKienId | int | NULL | FK2 | Tham chiếu bản ghi SuKien
+SuatDienId | int | NULL | FK3 | Tham chiếu bản ghi SuatDien
+KhuVucId | int | NULL | FK1 | Tham chiếu bản ghi KhuVuc
+LoaiGiam | nvarchar(32) | NOT NULL | — | Cách tính mức giảm giá
+GiaTri | decimal(19,2) | NOT NULL | — | Mức giảm theo số tiền hoặc tỷ lệ
+MucGiamToiDa | decimal(19,0) | NULL | — | Trần số tiền giảm
+GiaTriDonToiThieu | decimal(19,0) | NOT NULL | — | Giá trị đơn tối thiểu để áp dụng
+SoLuong | int | NOT NULL | — | Tổng hạn mức lượt áp dụng
+LuotMoiTaiKhoan | int | NOT NULL | — | Giới hạn lượt dùng trên mỗi tài khoản
+NguonTaiTro | nvarchar(32) | NOT NULL | — | Bên chịu chi phí ưu đãi
+NgayBatDau | datetime2(3) | NOT NULL | — | Thời điểm bắt đầu hiệu lực ưu đãi
+NgayKetThuc | datetime2(3) | NOT NULL | — | Thời điểm hết hiệu lực ưu đãi
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của Voucher
+  FK1 (KhuVucId) → KhuVuc(Id)
+  FK2 (SuKienId) → SuKien(Id)
+  FK3 (SuatDienId) → SuatDien(Id)
+  UNIQUE (MaVoucher)  [IX_Voucher_Ma]
+  CHECK ([NgayBatDau] < [NgayKetThuc])  [CK_Voucher_DieuKien1]
+  CHECK ([SoLuong] > 0 AND [LuotMoiTaiKhoan] BETWEEN 1 AND [SoLuong] AND [GiaTriDonToiThieu] >= 0 AND ([MucGiamToiDa] IS NULL OR [MucGiamToiDa] > 0))  [CK_Voucher_DieuKien2]
+  CHECK (([LoaiGiam] = N'PhanTram' AND [GiaTri] > 0 AND [GiaTri] <= 100 AND [MucGiamToiDa] IS NOT NULL) OR ([LoaiGiam] = N'SoTien' AND [GiaTri] > 0 AND [GiaTri] = FLOOR([GiaTri])))  [CK_Voucher_DieuKien3]
+  CHECK ([TrangThai] IN (N'Nhap', N'ChoDuyet', N'HoatDong', N'TamDung', N'TuChoi', N'HetHan'))  [CK_Voucher_TrangThai]
+
+4.4.5. Thanh toán và tài chính (8 bảng)
+
+23. SuDungVoucher — Lượt giữ hoặc chốt voucher
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+VoucherId | int | NOT NULL | FK2 | Tham chiếu bản ghi Voucher
+DonHangId | int | NOT NULL | FK1, UNIQUE (xem điều kiện bên dưới) | Tham chiếu bản ghi DonHang
+SoTienGiam | decimal(19,0) | NOT NULL | — | Số tiền được giảm trên đơn
+HetHanGiuLuot | datetime2(3) | NOT NULL | — | Thời điểm hết hạn giữ lượt voucher
+DaChotLuc | datetime2(3) | NULL | — | Thời điểm xác nhận lượt sử dụng
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của SuDungVoucher
+  FK1 (DonHangId) → DonHang(Id)
+  FK2 (VoucherId) → Voucher(Id)
+  UNIQUE (DonHangId)  [IX_SuDungVoucher_DonHang]
+  CHECK ([SoTienGiam] >= 0)  [CK_SuDungVoucher_DieuKien1]
+  CHECK (([TrangThai] = N'DaSuDung' AND [DaChotLuc] IS NOT NULL) OR ([TrangThai] <> N'DaSuDung' AND [DaChotLuc] IS NULL))  [CK_SuDungVoucher_DieuKien2]
+  CHECK ([TrangThai] IN (N'DangGiu', N'DaSuDung', N'DaNha'))  [CK_SuDungVoucher_TrangThai]
+
+24. GiaoDichThanhToan — Lần thanh toán đơn hoặc cọc thuê
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+DonHangId | int | NULL | FK1, UNIQUE (xem điều kiện bên dưới) | Tham chiếu bản ghi DonHang
+YeuCauThueId | int | NULL | FK2, UNIQUE (xem điều kiện bên dưới) | Tham chiếu bản ghi YeuCauThue
+MaDonNhaCungCap | nvarchar(128) | NULL | UNIQUE (xem điều kiện bên dưới) | Mã đơn của nhà cung cấp thanh toán
+MaGiaoDich | nvarchar(128) | NULL | UNIQUE (xem điều kiện bên dưới) | Mã giao dịch bên ngoài
+SoTienYeuCau | decimal(19,0) | NOT NULL | — | Số tiền cần thu
+SoTienThucThu | decimal(19,0) | NULL | — | Khoản tiền thực tế nhận được
+PhuongThuc | nvarchar(32) | NOT NULL | — | Phương thức thanh toán
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của GiaoDichThanhToan
+NgayThanhToan | datetime2(3) | NULL | — | Thời điểm ghi nhận thanh toán
+ChungTu | nvarchar(500) | NULL | — | Tham chiếu chứng từ giao dịch
+  FK1 (DonHangId) → DonHang(Id)
+  FK2 (YeuCauThueId) → YeuCauThue(Id)
+  UNIQUE (YeuCauThueId) WHERE [YeuCauThueId] IS NOT NULL AND [TrangThai] = N'ThanhCong'  [IX_GiaoDichThanhToan_ChotCoc]
+  UNIQUE (DonHangId) WHERE [DonHangId] IS NOT NULL AND [TrangThai] = N'ThanhCong'  [IX_GiaoDichThanhToan_ChotDon]
+  UNIQUE (MaDonNhaCungCap) WHERE [MaDonNhaCungCap] IS NOT NULL  [IX_GiaoDichThanhToan_MaDon]
+  UNIQUE (MaGiaoDich) WHERE [MaGiaoDich] IS NOT NULL  [IX_GiaoDichThanhToan_MaGiaoDich]
+  CHECK (([DonHangId] IS NULL AND [YeuCauThueId] IS NOT NULL) OR ([DonHangId] IS NOT NULL AND [YeuCauThueId] IS NULL))  [CK_GiaoDichThanhToan_DieuKien1]
+  CHECK ([SoTienYeuCau] >= 0 AND ([SoTienThucThu] IS NULL OR [SoTienThucThu] >= 0))  [CK_GiaoDichThanhToan_DieuKien2]
+  CHECK ([PhuongThuc] IN (N'PayOS', N'ChuyenKhoan', N'MienPhi'))  [CK_GiaoDichThanhToan_PhuongThuc]
+  CHECK ([TrangThai] <> N'ThanhCong' OR ([SoTienThucThu] IS NOT NULL AND [SoTienThucThu] = [SoTienYeuCau] AND [NgayThanhToan] IS NOT NULL))  [CK_GiaoDichThanhToan_ThucThu]
+  CHECK ([TrangThai] IN (N'ChoThanhToan', N'ThanhCong', N'ThatBai', N'HetHan', N'NghiVan', N'ThuTrungCanHoan'))  [CK_GiaoDichThanhToan_TrangThai]
+
+25. WebhookThanhToan — Thông điệp thanh toán đã lọc
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+GiaoDichId | int | NULL | FK1 | Tham chiếu bản ghi GiaoDichThanhToan
+MaSuKienWebhook | nvarchar(128) | NOT NULL | UNIQUE (xem điều kiện bên dưới) | Mã duy nhất của thông điệp webhook
+NoiDungDaLoc | nvarchar(max) | NOT NULL | — | JSON dữ liệu webhook sau khi lọc
+ThoiGianNhan | datetime2(3) | NOT NULL | — | Thời điểm nhận webhook
+TrangThaiXuLy | nvarchar(32) | NOT NULL | — | Trạng thái xử lý webhook
+  FK1 (GiaoDichId) → GiaoDichThanhToan(Id)
+  UNIQUE (MaSuKienWebhook)  [IX_WebhookThanhToan_MaSuKien]
+  CHECK (ISJSON([NoiDungDaLoc], OBJECT) = 1)  [CK_WebhookThanhToan_NoiDungDaLoc]
+  CHECK ([TrangThaiXuLy] IN (N'ChoXuLy', N'DaXuLy', N'NghiVan', N'Loi'))  [CK_WebhookThanhToan_TrangThaiXuLy]
+
+26. YeuCauHoanTien — Yêu cầu hoàn tiền và kết quả duyệt
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TaiKhoanId | int | NOT NULL | FK3 | Tham chiếu bản ghi TaiKhoan
+GiaoDichId | int | NOT NULL | FK1 | Tham chiếu bản ghi GiaoDichThanhToan
+VeId | int | NULL | FK4 | Tham chiếu bản ghi Ve
+KhoaChongLap | nvarchar(128) | NOT NULL | UNIQUE (xem điều kiện bên dưới) | Khóa định danh nghiệp vụ dùng để chống xử lý lặp
+SoTienYeuCau | decimal(19,0) | NOT NULL | — | Số tiền đề nghị hoàn
+SoTienDuyet | decimal(19,0) | NULL | — | Số tiền hoàn đã duyệt
+LoaiYeuCau | nvarchar(32) | NOT NULL | — | Loại yêu cầu nghiệp vụ
+LyDo | nvarchar(max) | NOT NULL | — | Lý do của yêu cầu
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của YeuCauHoanTien
+NgayYeuCau | datetime2(3) | NOT NULL | — | Thời điểm gửi yêu cầu hoàn
+NguoiDuyetId | int | NULL | FK2 | Tài khoản xét duyệt
+NgayDuyet | datetime2(3) | NULL | — | Thời điểm xét duyệt
+  FK1 (GiaoDichId) → GiaoDichThanhToan(Id)
+  FK2 (NguoiDuyetId) → TaiKhoan(Id)
+  FK3 (TaiKhoanId) → TaiKhoan(Id)
+  FK4 (VeId) → Ve(Id)
+  UNIQUE (KhoaChongLap)  [IX_YeuCauHoanTien_ChongLap]
+  CHECK ([SoTienYeuCau] > 0 AND ([SoTienDuyet] IS NULL OR [SoTienDuyet] BETWEEN 1 AND [SoTienYeuCau]))  [CK_YeuCauHoanTien_DieuKien1]
+  CHECK ([TrangThai] IN (N'ChoDuyet', N'DaDuyet', N'TuChoi', N'DangChuyen', N'HoanTat', N'ThatBai'))  [CK_YeuCauHoanTien_TrangThai]
+
+27. GiaoDichHoanTien — Lần thực hiện hoàn tiền
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+YeuCauHoanTienId | int | NOT NULL | FK1 | Tham chiếu bản ghi YeuCauHoanTien
+KhoaChongLap | nvarchar(128) | NOT NULL | UNIQUE (xem điều kiện bên dưới) | Khóa định danh nghiệp vụ dùng để chống xử lý lặp
+MaGiaoDichHoan | nvarchar(128) | NULL | UNIQUE (xem điều kiện bên dưới) | Mã giao dịch hoàn tiền bên ngoài
+SoTien | decimal(19,0) | NOT NULL | — | Số tiền thực hiện giao dịch
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của GiaoDichHoanTien
+NgayXuLy | datetime2(3) | NULL | — | Thời điểm thực hiện hoàn tiền
+ChungTu | nvarchar(500) | NULL | — | Tham chiếu chứng từ giao dịch
+  FK1 (YeuCauHoanTienId) → YeuCauHoanTien(Id)
+  UNIQUE (KhoaChongLap)  [IX_GiaoDichHoanTien_ChongLap]
+  UNIQUE (MaGiaoDichHoan) WHERE [MaGiaoDichHoan] IS NOT NULL  [IX_GiaoDichHoanTien_MaGiaoDich]
+  CHECK ([SoTien] > 0)  [CK_GiaoDichHoanTien_DieuKien1]
+  CHECK ([TrangThai] <> N'ThanhCong' OR ([NgayXuLy] IS NOT NULL AND ([MaGiaoDichHoan] IS NOT NULL OR [ChungTu] IS NOT NULL)))  [CK_GiaoDichHoanTien_DieuKien2]
+  CHECK ([TrangThai] IN (N'ChoChuyen', N'DangChuyen', N'ThanhCong', N'ThatBai'))  [CK_GiaoDichHoanTien_TrangThai]
+
+28. HopDong — Thỏa thuận phí với ban tổ chức
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+BTCId | int | NOT NULL | FK1 | Tham chiếu bản ghi HoSoBTC
+SuKienId | int | NULL | FK2 | Tham chiếu bản ghi SuKien
+LoaiPhi | nvarchar(32) | NOT NULL | — | Cách tính phí theo hợp đồng
+TyLePhi | decimal(5,2) | NULL | — | Tỷ lệ phí phần trăm
+PhiMoiVe | decimal(19,0) | NULL | — | Mức phí cố định trên mỗi vé
+NoiDung | nvarchar(max) | NOT NULL | — | Nội dung thỏa thuận hợp đồng
+NgayKy | datetime2(3) | NOT NULL | — | Thời điểm ký hợp đồng
+HieuLucTu | datetime2(3) | NOT NULL | — | Thời điểm bắt đầu hiệu lực
+HieuLucDen | datetime2(3) | NULL | — | Thời điểm kết thúc hiệu lực
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của HopDong
+  FK1 (BTCId) → HoSoBTC(Id)
+  FK2 (SuKienId) → SuKien(Id)
+  CHECK ([HieuLucDen] IS NULL OR [HieuLucTu] < [HieuLucDen])  [CK_HopDong_DieuKien1]
+  CHECK (([LoaiPhi] = N'PhanTram' AND [TyLePhi] IS NOT NULL AND [TyLePhi] BETWEEN 0 AND 100 AND [PhiMoiVe] IS NULL) OR ([LoaiPhi] = N'MoiVe' AND [TyLePhi] IS NULL AND [PhiMoiVe] IS NOT NULL AND [PhiMoiVe] >= 0))  [CK_HopDong_DieuKien2]
+  CHECK ([TrangThai] IN (N'Nhap', N'CoHieuLuc', N'HetHan', N'DaHuy'))  [CK_HopDong_TrangThai]
+
+29. DoiSoat — Phiên bản tổng hợp đối soát
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+SuKienId | int | NOT NULL | FK2 | Tham chiếu bản ghi SuKien
+PhienBan | int | NOT NULL | — | Số phiên bản
+TuNgay | date | NOT NULL | — | Ngày bắt đầu kỳ đối soát
+DenNgay | date | NOT NULL | — | Ngày kết thúc kỳ đối soát
+TongDoanhThu | decimal(19,0) | NOT NULL | — | Doanh thu trong kỳ
+TongTienHoan | decimal(19,0) | NOT NULL | — | Tổng tiền hoàn trong kỳ
+PhiNenTang | decimal(19,0) | NOT NULL | — | Phí nền tảng
+TienDieuChinh | decimal(19,0) | NOT NULL | — | Khoản điều chỉnh khi đối soát
+TienBTCNhan | decimal(19,0) | NOT NULL | — | Số tiền ban tổ chức được nhận
+ChiTietDoiSoat | nvarchar(max) | NOT NULL | — | JSON chi tiết đối soát
+HanXacNhan | datetime2(3) | NOT NULL | — | Hạn xác nhận đối soát
+NguoiDuyetId | int | NULL | FK1 | Tài khoản xét duyệt
+NgayDuyet | datetime2(3) | NULL | — | Thời điểm xét duyệt
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của DoiSoat
+  FK1 (NguoiDuyetId) → TaiKhoan(Id)
+  FK2 (SuKienId) → SuKien(Id)
+  UNIQUE (SuKienId, TuNgay, DenNgay) WHERE [TrangThai] IN (N'ChoGiaiNgan', N'HoanTat')  [IX_DoiSoat_KyChiTra]
+  UNIQUE (SuKienId, TuNgay, DenNgay, PhienBan)  [IX_DoiSoat_PhienBan]
+  CHECK (ISJSON([ChiTietDoiSoat], OBJECT) = 1)  [CK_DoiSoat_ChiTietDoiSoat]
+  CHECK ([TuNgay] <= [DenNgay] AND [PhienBan] > 0)  [CK_DoiSoat_DieuKien1]
+  CHECK ([TongDoanhThu] >= 0 AND [TongTienHoan] >= 0 AND [PhiNenTang] >= 0 AND [TienBTCNhan] = [TongDoanhThu] - [TongTienHoan] - [PhiNenTang] - [TienDieuChinh])  [CK_DoiSoat_DieuKien2]
+  CHECK ([TrangThai] IN (N'ChoXacNhan', N'DaXacNhan', N'TranhChap', N'ChoGiaiNgan', N'HoanTat'))  [CK_DoiSoat_TrangThai]
+
+30. GiaiNgan — Lệnh chi theo bản đối soát
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+DoiSoatId | int | NOT NULL | FK1, UNIQUE (xem điều kiện bên dưới) | Tham chiếu bản ghi DoiSoat
+KhoaChongLap | nvarchar(128) | NOT NULL | UNIQUE (xem điều kiện bên dưới) | Khóa định danh nghiệp vụ dùng để chống xử lý lặp
+MaGiaoDich | nvarchar(128) | NULL | UNIQUE (xem điều kiện bên dưới) | Mã giao dịch bên ngoài
+SoTien | decimal(19,0) | NOT NULL | — | Số tiền thực hiện giao dịch
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của GiaiNgan
+NgayGiaiNgan | datetime2(3) | NULL | — | Thời điểm giải ngân
+ChungTu | nvarchar(500) | NULL | — | Tham chiếu chứng từ giao dịch
+  FK1 (DoiSoatId) → DoiSoat(Id)
+  UNIQUE (KhoaChongLap)  [IX_GiaiNgan_ChongLap]
+  UNIQUE (DoiSoatId)  [IX_GiaiNgan_DoiSoat]
+  UNIQUE (MaGiaoDich) WHERE [MaGiaoDich] IS NOT NULL  [IX_GiaiNgan_MaGiaoDich]
+  CHECK ([SoTien] > 0)  [CK_GiaiNgan_DieuKien1]
+  CHECK ([TrangThai] <> N'ThanhCong' OR ([NgayGiaiNgan] IS NOT NULL AND ([MaGiaoDich] IS NOT NULL OR [ChungTu] IS NOT NULL)))  [CK_GiaiNgan_DieuKien2]
+  CHECK ([TrangThai] IN (N'ChoChuyen', N'DangChuyen', N'ThanhCong', N'ThatBai'))  [CK_GiaiNgan_TrangThai]
+
+4.4.6. Quản trị và hỗ trợ (7 bảng)
+
+31. ThongBao — Thông báo tới tài khoản hoặc khách mời
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TaiKhoanId | int | NULL | FK1 | Tham chiếu bản ghi TaiKhoan
+VeMoiId | int | NULL | FK2 | Tham chiếu bản ghi VeMoi
+TieuDe | nvarchar(200) | NOT NULL | — | Tiêu đề hiển thị
+NoiDung | nvarchar(max) | NOT NULL | — | Nội dung gửi đến người nhận
+LoaiThongBao | nvarchar(32) | NOT NULL | — | Loại nội dung thông báo
+KenhGui | nvarchar(32) | NOT NULL | — | Kênh gửi thông báo
+TrangThaiGui | nvarchar(32) | NOT NULL | — | Trạng thái gửi thông báo
+DaDoc | bit | NOT NULL | — | Cờ đánh dấu đã đọc
+NgayTao | datetime2(3) | NOT NULL | — | Thời điểm tạo bản ghi
+NgayGui | datetime2(3) | NULL | — | Thời điểm gửi
+  FK1 (TaiKhoanId) → TaiKhoan(Id)
+  FK2 (VeMoiId) → VeMoi(Id)
+  CHECK (([TaiKhoanId] IS NULL AND [VeMoiId] IS NOT NULL) OR ([TaiKhoanId] IS NOT NULL AND [VeMoiId] IS NULL))  [CK_ThongBao_DieuKien1]
+  CHECK ([KenhGui] IN (N'TrongUngDung', N'Email', N'SMS'))  [CK_ThongBao_KenhGui]
+  CHECK ([TrangThaiGui] IN (N'ChoGui', N'DangGui', N'DaGui', N'LoiGui'))  [CK_ThongBao_TrangThaiGui]
+
+32. KhieuNai — Hồ sơ hỗ trợ và kết quả xử lý
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TaiKhoanId | int | NOT NULL | FK2 | Tham chiếu bản ghi TaiKhoan
+SuKienId | int | NULL | FK4 | Tham chiếu bản ghi SuKien
+VeId | int | NULL | FK5 | Tham chiếu bản ghi Ve
+YeuCauThueId | int | NULL | FK3 | Tham chiếu bản ghi YeuCauThue
+TieuDe | nvarchar(200) | NOT NULL | — | Tiêu đề hiển thị
+NoiDung | nvarchar(max) | NOT NULL | — | Chi tiết khiếu nại
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của KhieuNai
+NguoiXuLyId | int | NULL | FK1 | Tài khoản xử lý khiếu nại
+NgayTao | datetime2(3) | NOT NULL | — | Thời điểm tạo bản ghi
+KetQuaXuLy | nvarchar(max) | NULL | — | Kết quả xử lý khiếu nại
+  FK1 (NguoiXuLyId) → TaiKhoan(Id)
+  FK2 (TaiKhoanId) → TaiKhoan(Id)
+  FK3 (YeuCauThueId) → YeuCauThue(Id)
+  FK4 (SuKienId) → SuKien(Id)
+  FK5 (VeId) → Ve(Id)
+  CHECK ([TrangThai] IN (N'ChoXuLy', N'DangXuLy', N'DaGiaiQuyet', N'TuChoi'))  [CK_KhieuNai_TrangThai]
+
+33. DanhGia — Điểm và bình luận theo sự kiện
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TaiKhoanId | int | NOT NULL | FK1 | Tham chiếu bản ghi TaiKhoan
+SuKienId | int | NOT NULL | FK2 | Tham chiếu bản ghi SuKien
+SoSao | int | NOT NULL | — | Điểm đánh giá từ 1 đến 5
+BinhLuan | nvarchar(max) | NULL | — | Nội dung bình luận
+NgayDanhGia | datetime2(3) | NOT NULL | — | Thời điểm gửi đánh giá
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của DanhGia
+  FK1 (TaiKhoanId) → TaiKhoan(Id)
+  FK2 (SuKienId) → SuKien(Id)
+  UNIQUE (TaiKhoanId, SuKienId)  [IX_DanhGia_TaiKhoanSuKien]
+  CHECK ([SoSao] BETWEEN 1 AND 5)  [CK_DanhGia_DieuKien1]
+  CHECK ([TrangThai] IN (N'ChoDuyet', N'CongKhai', N'DaAn'))  [CK_DanhGia_TrangThai]
+
+34. Banner — Nội dung quảng bá
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TieuDe | nvarchar(200) | NOT NULL | — | Tiêu đề hiển thị
+HinhAnh | nvarchar(500) | NOT NULL | — | Đường dẫn ảnh banner
+DuongDan | nvarchar(500) | NULL | — | Liên kết khi chọn banner
+ThuTu | int | NOT NULL | — | Thứ tự hiển thị
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của Banner
+  CHECK ([ThuTu] >= 0)  [CK_Banner_DieuKien1]
+  CHECK ([TrangThai] IN (N'Hien', N'An'))  [CK_Banner_TrangThai]
+
+35. CauHinhHeThong — Thiết lập theo khóa
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+Khoa | nvarchar(100) | NOT NULL | UNIQUE (xem điều kiện bên dưới) | Tên khóa cấu hình
+GiaTri | nvarchar(max) | NOT NULL | — | Giá trị cấu hình
+MoTa | nvarchar(max) | NULL | — | Mô tả bổ sung
+NgayCapNhat | datetime2(3) | NOT NULL | — | Thời điểm cập nhật cấu hình
+NguoiCapNhatId | int | NOT NULL | FK1 | Tài khoản cập nhật cấu hình
+  FK1 (NguoiCapNhatId) → TaiKhoan(Id)
+  UNIQUE (Khoa)  [IX_CauHinhHeThong_Khoa]
+
+36. NhatKyHeThong — Nhật ký thao tác
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TaiKhoanId | int | NULL | FK1 | Tham chiếu bản ghi TaiKhoan
+HanhDong | nvarchar(100) | NOT NULL | — | Mã hành động được ghi
+DoiTuong | nvarchar(100) | NOT NULL | — | Loại đối tượng được tác động
+DoiTuongId | int | NULL | — | Mã đối tượng được tác động
+ThoiGian | datetime2(3) | NOT NULL | — | Thời điểm thao tác
+DuLieuThayDoi | nvarchar(max) | NULL | — | JSON mô tả dữ liệu thay đổi
+  FK1 (TaiKhoanId) → TaiKhoan(Id)
+  CHECK ([DuLieuThayDoi] IS NULL OR ISJSON([DuLieuThayDoi], OBJECT) = 1)  [CK_NhatKyHeThong_DuLieuThayDoi]
+
+37. ChinhSach — Điều khoản theo phiên bản
+Cột | Kiểu SQL Server | NULL | Khóa và mặc định | Ý nghĩa
+Id | int | NOT NULL | PK, IDENTITY | Định danh tự tăng của bản ghi
+TenChinhSach | nvarchar(120) | NOT NULL | — | Tên chính sách
+NoiDung | nvarchar(max) | NOT NULL | — | Nội dung điều khoản của phiên bản
+PhienBan | int | NOT NULL | — | Số phiên bản
+NgayHieuLuc | date | NOT NULL | — | Ngày bắt đầu áp dụng
+TrangThai | nvarchar(32) | NOT NULL | — | Trạng thái của ChinhSach
+  UNIQUE (TenChinhSach, PhienBan)  [IX_ChinhSach_PhienBan]
+  CHECK ([PhienBan] > 0)  [CK_ChinhSach_DieuKien1]
+  CHECK ([TrangThai] IN (N'Nhap', N'CoHieuLuc', N'HetHan', N'DaHuy'))  [CK_ChinhSach_TrangThai]
+
+Đối chiếu kỹ thuật
+- Domain/Entities, Data/AppDbContext.cs, Data/Configs
+- Common/Data/DatabaseSetup.cs, Program.cs, Data/Migrations/000–002
+- docs/bao-cao/du-lieu.md, docs/so_do_erd.md
+- Xem sơ đồ và luồng dữ liệu trong giai_thich_erd.txt.

@@ -509,3 +509,35 @@ a.metric:hover {border-color:#b69ceb}
   .organizer-actions .is-loading::before {animation:none}
 }
 
+/* Keep workspace controls usable before the desktop sidebar crowds the content. */
+.workspace > *, .seat-layout > *, .seat-panel > * {min-width:0}
+.work-content :is(p,dd,h2,h3), .seat-summary {overflow-wrap:anywhere}
+.table-scroll {overscroll-behavior-inline:contain}
+.work-content .table-scroll table {min-width:640px}
+.seat-scroll {overscroll-behavior-inline:contain}
+.seat-map-row .row-name {position:sticky;left:0;z-index:1}
+@media (max-width:1000px) {
+  .workspace {display:block;padding-top:12px}
+  .workspace .work-sidebar {display:none}
+  .work-mobile-nav {display:block;margin-bottom:12px}
+  .work-mobile-nav .field {grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+  .admin-overview .metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .work-tools {flex-wrap:wrap}
+  .work-tools .input-icon {flex:1 1 240px}
+}
+@media (max-width:530px) {
+  .site-main :is(input,select,textarea), dialog :is(input,select,textarea) {font-size:1rem}
+  .work-mobile-nav .field {grid-template-columns:minmax(0,1fr);gap:4px}
+  .work-tools .input-icon {flex-basis:100%}
+  .work-tools select {max-width:none;flex:1 1 100%}
+  .work-tools [role="status"] {white-space:normal}
+  .seat-map-rows .seat {min-width:44px;min-height:44px}
+  .seat-map-row {min-height:44px}
+  .seat-map-row .row-name {min-height:44px}
+  .seat-mobile-action > div {min-width:0}
+  .seat-mobile-action .btn {max-width:65%;white-space:normal}
+  .seat-toolbar select {width:100%}
+  .organizer-actions {flex-wrap:wrap}
+  .organizer-actions .btn {flex:1 1 auto}
+}
+

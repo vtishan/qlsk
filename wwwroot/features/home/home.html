@@ -34,13 +34,15 @@
     <a data-city="Hà Nội">Hà Nội</a><a data-city="TP. Hồ Chí Minh">TP. Hồ Chí Minh</a><a data-city="Đà Nẵng">Đà Nẵng</a>
   </nav>
 </section>
-<section class="home-section" aria-labelledby="upcoming-title">
+<section class="home-section" aria-labelledby="upcoming-title" aria-busy="true">
   <div class="section-heading"><h2 id="upcoming-title">Sự kiện sắp diễn ra</h2><div class="actions"><a class="button secondary compact" href="#calendar">Xem lịch</a><a class="button secondary compact" href="#events?upcoming=on">Xem thêm</a></div></div>
-  <p class="notice">Danh sách sự kiện sắp diễn ra chưa khả dụng.</p>
+  <p class="listing-count" data-upcoming-count role="status"></p>
+  <p class="notice" data-upcoming-status role="status">Đang tải sự kiện sắp diễn ra…</p>
 </section>
-<section class="home-section" aria-labelledby="themes-title">
+<section class="home-section" aria-labelledby="themes-title" aria-busy="true">
   <div class="section-heading"><h2 id="themes-title">Khám phá theo sở thích</h2></div>
   <ul class="theme-list"></ul>
+  <p class="notice" data-themes-status role="status">Đang tải danh mục sở thích…</p>
 </section>
 <section class="home-section trust-section">
   <div class="section-heading"><h2>Vì sao chọn QLSK?</h2></div>

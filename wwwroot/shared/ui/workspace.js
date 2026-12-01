@@ -75,6 +75,7 @@ export function workspace(area, content, groups = [], roleLabel) {
     selector.append(group);
   }
   if (area === 'export') selector.value = 'export';
+  selector.add(new Option('Tài khoản của tôi', 'account'));
   selector.addEventListener('change', () => { location.hash = selector.value; });
   const mobile = layout('workspace-mobile', label, selector);
   return layout('workspace workspace-operational', nav, layout('workspace-content stack', mobile, content));

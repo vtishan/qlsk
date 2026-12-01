@@ -1,7 +1,7 @@
 import { action, heading, layout, notice, panel, routeLink } from '../shared/ui/view.js';
 import { template } from '../shared/ui/templates.js';
 import { apiCapabilities, endpoint, readFailure, refreshView, resetCapabilities, write } from './api.js';
-import { renderHome } from '../features/home/home.js';
+import { loadHomeData, renderHome } from '../features/home/home.js';
 import { renderEvents, renderEvent } from '../features/events/events.js';
 import { renderCalendar } from '../features/calendar/calendar.js';
 import { renderGuide } from '../features/guide/guide.js';
@@ -18,12 +18,14 @@ const home = document.querySelector('#home-view');
 const page = document.querySelector('#page-view');
 const navLinks = document.querySelectorAll('.primary-nav a, .header-account');
 const header = document.querySelector('.site-header');
+const navToggle = header.querySelector('.nav-toggle');
+const primaryNav = header.querySelector('.primary-nav');
 const signIn = header.querySelector('.header-account');
 const accountMenu = header.querySelector('.nav-account');
 const tickets = header.querySelector('.header-tickets');
 const logout = header.querySelector('.header-logout');
 const renders = {
-  home: renderHome, calendar: renderCalendar, guide: renderGuide, events: renderEvents, event: renderEvent,
+  calendar: renderCalendar, guide: renderGuide, events: renderEvents, event: renderEvent,
   venues: renderVenues, venue: renderVenue, account: renderAccount, organizer: renderOrganizer,
   requests: renderRequests, tickets: renderTickets, work: renderWork, export: renderExport
 };
@@ -34,6 +36,16 @@ let lastRoute;
 let authLayer;
 let authTrigger;
 
+function closeNavigation() {
+  navToggle.setAttribute('aria-expanded', 'false');
+}
+
+navToggle.addEventListener('click', () => {
+  navToggle.setAttribute('aria-expanded', String(navToggle.getAttribute('aria-expanded') !== 'true'));
+});
+
+window.matchMedia('(max-width: 36rem)').addEventListener('change', closeNavigation);
+
 function dismissLayer() {
   if (!authLayer) return;
   authLayer.controller.abort();
@@ -42,7 +54,7 @@ function dismissLayer() {
   authLayer = undefined;
 }
 
-function updateHeader(api, section) {
+function updateHeader(api) {
   const signedIn = Boolean(api?.authenticated);
   signIn.hidden = signedIn;
   accountMenu.hidden = !signedIn;
@@ -60,9 +72,6 @@ function updateHeader(api, section) {
   const brandAction = document.querySelector('.footer-brand .button');
   brandAction.href = work ? '#work' : '#organizer';
   brandAction.textContent = work ? 'Vào khu vực vận hành' : 'Đăng ký Ban tổ chức';
-  const here = location.hash.slice(1) || 'home';
-  signIn.href = here === 'account' || here.startsWith('account/') ? '#account/login' :
-    '#account/login?' + new URLSearchParams({ next: here });
   logout.hidden = !api?.operations.includes('auth.logout') || !api.csrfToken;
   const feedback = accountMenu.querySelector('[role="status"]');
   feedback.textContent = '';
@@ -81,6 +90,11 @@ function updateHeader(api, section) {
       logout.disabled = false;
     }
   };
+}
+
+function setHeaderRoute(section, fragment) {
+  signIn.href = fragment === 'account' || fragment.startsWith('account/') ? '#account/login' :
+    '#account/login?' + new URLSearchParams({ next: fragment });
   for (const link of navLinks) {
     if (link.hash === '#' + section || (link === signIn && section === 'account')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -113,7 +127,33 @@ function cleanup() {
   for (const dialog of main.querySelectorAll('dialog[open]')) dialog.close();
 }
 
+function showServiceNotice(target, fragment, error) {
+  const feedback = notice(error?.message || 'Chưa kết nối được dịch vụ QLSK. Kiểm tra kết nối mạng hoặc cấu hình SQL Server.');
+  feedback.classList.add('service-notice');
+  feedback.setAttribute('role', 'status');
+  feedback.append(' ', error?.status === 401
+    ? routeLink('Đăng nhập lại', 'account/login?' + new URLSearchParams({ next: fragment }), 'button secondary compact')
+    : action('Thử lại', refreshView, { style: 'secondary compact' }));
+  target.append(feedback);
+}
+
+async function populateHome(target, query, fragment, capabilities, signal) {
+  try {
+    const api = await capabilities;
+    if (signal.aborted) return;
+    updateHeader(api);
+    await loadHomeData(target, query, api, signal);
+    const failure = readFailure(signal);
+    if (!signal.aborted && (!api || failure)) showServiceNotice(target, fragment, failure);
+  } catch (error) {
+    if (signal.aborted) return;
+    console.error(error);
+    showServiceNotice(target, fragment);
+  }
+}
+
 async function render(moveFocus = false) {
+  closeNavigation();
   const { route, segments, query } = parseRoute();
   const fragment = location.hash.slice(1) || 'home';
   const overlay = route === 'account' && ['login','register','forgot','reset'].includes(segments[0]) &&
@@ -151,6 +191,8 @@ async function render(moveFocus = false) {
   const isHome = route === 'home' && (!segments.length || discover);
   const lastHomeQuery = lastRoute?.split('?')[1] ?? '';
   if (isHome && !home.hidden && home.querySelector('h1') && !firstRender && !restoreFocus && query.toString() === lastHomeQuery) {
+    lastRoute = fragment;
+    setHeaderRoute('home', fragment);
     if (discover) {
       const section = home.querySelector('#home-discover-title');
       section.focus({ preventScroll: true });
@@ -176,15 +218,23 @@ async function render(moveFocus = false) {
   mount.append(loading);
 
   const section = route === 'event' ? 'events' : route === 'venue' ? 'venues' : route;
+  setHeaderRoute(section, fragment);
   header.classList.toggle('home-header', isHome);
   main.classList.toggle('work-main', route === 'work' || route === 'export');
 
   try {
     const renderPage = Object.hasOwn(renders, route) && renders[route];
-    if (renderPage && (route !== 'home' || isHome)) {
+    if (isHome) {
+      // Allow LocalDB to start while the public home view is already usable.
+      const capabilities = apiCapabilities(30000);
+      const view = await template('home');
+      if (signal.aborted) return;
+      renderHome(target, query, view);
+      void populateHome(target, query, fragment, capabilities, signal);
+    } else if (renderPage) {
       const [view, api] = await Promise.all([template(route), apiCapabilities()]);
       if (signal.aborted) return;
-      updateHeader(api, section);
+      updateHeader(api);
       let cleanupView;
       const privatePage = ['work', 'export', 'requests', 'organizer', 'tickets'].includes(route);
       if (api && !api.authenticated && privatePage) {
@@ -202,15 +252,7 @@ async function render(moveFocus = false) {
       }
       dispose = cleanupView;
       const failure = readFailure(signal);
-      if (!api || failure) {
-        const feedback = notice(failure?.message || 'Chưa kết nối được dịch vụ QLSK. Kiểm tra kết nối mạng hoặc cấu hình SQL Server.');
-        feedback.classList.add('service-notice');
-        feedback.setAttribute('role', 'status');
-        feedback.append(' ', failure?.status === 401
-          ? routeLink('Đăng nhập lại', 'account/login?' + new URLSearchParams({ next: fragment }), 'button secondary compact')
-          : action('Thử lại', refreshView, { style: 'secondary compact' }));
-        target.append(feedback);
-      }
+      if (!api || failure) showServiceNotice(target, fragment, failure);
     }
     if (!target.querySelector('h1')) {
       target.append(heading('Không tìm thấy trang'), panel('Liên kết không hợp lệ',
@@ -255,6 +297,11 @@ async function render(moveFocus = false) {
 }
 
 document.addEventListener('click', event => {
+  if (navToggle.getAttribute('aria-expanded') === 'true' && !navToggle.contains(event.target)) {
+    const navLink = event.target.closest('.primary-nav a');
+    if (navLink?.hash === location.hash) navToggle.focus();
+    if (navLink || !primaryNav.contains(event.target)) closeNavigation();
+  }
   const link = event.target.closest('a[href*="account/login"], a[href*="account/register"]');
   if (link && !link.closest('dialog')) authTrigger = link;
   for (const menu of document.querySelectorAll('.nav-account[open]')) {
@@ -263,6 +310,11 @@ document.addEventListener('click', event => {
 });
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
+  if (navToggle.getAttribute('aria-expanded') === 'true') {
+    closeNavigation();
+    navToggle.focus();
+    return;
+  }
   const menu = document.activeElement?.closest('.nav-account[open]');
   if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
 });

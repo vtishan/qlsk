@@ -1,0 +1,11 @@
+.requests-content, .requests-content [data-slot="content"] { min-width: 0; }
+.requests-content :is(.button, .progress-track li) { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.requests-content :is(legend, summary, label) { overflow-wrap: anywhere; }
+.requests-content .check { align-items: flex-start; }
+.requests-content .check input { margin-top: .3em; }
+.requests-content .table-scroll table { min-width: 560px; }
+@media (max-width: 530px) {
+  .requests-content .actions > .button { flex: 1 1 100%; }
+  .requests-content .progress-track { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .requests-content .form-grid { grid-template-columns: minmax(0, 1fr); }
+}

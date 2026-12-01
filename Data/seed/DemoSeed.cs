@@ -11,6 +11,8 @@ namespace QLSK.Data.Seed;
 
 internal static class DemoSeed
 {
+    internal const string ManagerPermissions = """{"organizer.review":true,"events.review":true,"rentals.review":true,"support.review":true,"refunds.review":true,"finance.review":true,"monitoring.view":true}""";
+
     internal static async Task Run(IServiceProvider services, AppDbContext db, IConfiguration config)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -67,14 +69,14 @@ internal static class DemoSeed
             account.NgayTao = DateTime.UtcNow.AddMonths(-4);
             account.EmailXacMinhLuc = account.NgayTao;
             if (role == VaiTroTaiKhoan.QuanLyHeThong)
-                account.QuyenQuanLy = """{"organizer.review":true,"events.review":true,"rentals.review":true,"support.review":true,"refunds.review":true,"finance.review":true,"monitoring.view":true}""";
+                account.QuyenQuanLy = ManagerPermissions;
             db.TaiKhoan.Add(account);
             await db.SaveChangesAsync();
             await db.Database.ExecuteSqlInterpolatedAsync($"INSERT #SeedAccount(Code,Id) VALUES ({code},{account.Id})");
         }
     }
 
-    private static async Task ProtectRentals(AppDbContext db, IDataProtectionProvider protection)
+    internal static async Task ProtectRentals(AppDbContext db, IDataProtectionProvider protection)
     {
         var protector = protection.CreateProtector("QLSK.Rental.Content.v1");
         var rentals = db.YeuCauThue.FromSqlRaw("SELECT r.* FROM dbo.YeuCauThue r JOIN #SeedRequest s ON r.Id = s.Id");

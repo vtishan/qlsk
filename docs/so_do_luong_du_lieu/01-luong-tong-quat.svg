@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="763" viewBox="0 0 1200 763" role="img" aria-labelledby="title description">
+  <title id="title">Hình 3.1. Luồng dữ liệu chung của QLSK</title>
+  <desc id="description">Trình duyệt, API và các thành phần lưu trữ, thanh toán và gửi thư.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#267391"/></marker></defs>
+  <rect width="1200" height="763" fill="#f8fbfd"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="40" y="52" font-size="32" font-weight="700" text-anchor="start" fill="#102d40">Hình 3.1. Luồng dữ liệu chung của QLSK</text>
+    <text x="40" y="83" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Trình duyệt, API và các thành phần lưu trữ, thanh toán và gửi thư.</text>
+    <rect x="40" y="115" width="674" height="120" rx="13" fill="#edf6fa" stroke="#a3becd"/>
+    <text x="58" y="146" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">Trình duyệt · wwwroot/</text>
+    <text x="58" y="173" font-size="18" font-weight="400" text-anchor="start" fill="#264659">index.html tải app/app.js để chọn mô-đun trong features/.</text>
+    <text x="58" y="198" font-size="18" font-weight="400" text-anchor="start" fill="#264659">app/api.js đọc quyền qua GET /api/capabilities và gọi API nghiệp vụ.</text>
+    <rect x="40" y="310" width="674" height="218" rx="13" fill="#edf6fa" stroke="#a3becd"/>
+    <text x="58" y="341" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">Máy chủ ASP.NET Core</text>
+    <text x="58" y="368" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Program.cs phục vụ trang và tệp tĩnh, đồng thời cấu hình API.</text>
+    <text x="58" y="393" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Middleware kiểm phiên và CSRF khi yêu cầu thuộc diện kiểm tra.</text>
+    <text x="58" y="418" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Features/ · Controller nhận DTO → Service kiểm quyền và xử lý.</text>
+    <text x="58" y="443" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Domain/ định nghĩa thực thể và trạng thái nghiệp vụ.</text>
+    <text x="58" y="468" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Data/AppDbContext.cs và EF Core thực hiện truy vấn và cập nhật.</text>
+    <rect x="929" y="310" width="231" height="117" rx="13" fill="#e6f4ed" stroke="#a3becd"/>
+    <text x="947" y="341" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">payOS</text>
+    <text x="947" y="368" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Liên kết thanh toán</text>
+    <text x="947" y="393" font-size="18" font-weight="400" text-anchor="start" fill="#264659">và kết quả khoản thu</text>
+    <rect x="929" y="463" width="231" height="65" rx="13" fill="#e6f4ed" stroke="#a3becd"/>
+    <text x="947" y="494" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">SMTP · Gửi mã email</text>
+    <rect x="40" y="603" width="674" height="119" rx="13" fill="#e6f4ed" stroke="#a3becd"/>
+    <text x="58" y="634" font-size="21" font-weight="700" text-anchor="start" fill="#102d40">SQL Server</text>
+    <text x="58" y="661" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Lưu bản ghi trong các bảng với khóa và ràng buộc.</text>
+    <text x="58" y="686" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Các tập lệnh Data/Migrations/ thiết lập lược đồ.</text>
+    <path d="M65 235 V310" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <text x="79" y="267" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Yêu cầu /api/...</text>
+    <text x="79" y="289" font-size="16" font-weight="400" text-anchor="start" fill="#264659">Cookie phiên và CSRF khi áp dụng</text>
+    <path d="M392 310 V235" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <text x="408" y="277" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Mã HTTP, JSON hoặc tệp</text>
+    <path d="M714 341 H929" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <text x="821" y="332" font-size="15" font-weight="400" text-anchor="middle" fill="#264659">Tạo link / tra trạng thái</text>
+    <path d="M929 377 H714" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <text x="821" y="368" font-size="15" font-weight="400" text-anchor="middle" fill="#264659">Phản hồi API</text>
+    <path d="M929 413 H714" fill="none" stroke="#267391" stroke-width="2.3" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+    <text x="821" y="404" font-size="15" font-weight="400" text-anchor="middle" fill="#264659">POST webhook</text>
+    <path d="M714 503 H929" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <text x="821" y="494" font-size="15" font-weight="400" text-anchor="middle" fill="#264659">Yêu cầu gửi mã</text>
+    <path d="M65 528 V603" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <text x="79" y="571" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Lệnh truy vấn hoặc ghi</text>
+    <path d="M392 603 V528" fill="none" stroke="#267391" stroke-width="2.3" marker-end="url(#arrow)"/>
+    <text x="408" y="571" font-size="18" font-weight="400" text-anchor="start" fill="#264659">Bản ghi hoặc kết quả ghi</text>
+    <text x="731" y="552" font-size="16" font-weight="400" text-anchor="start" fill="#264659">Backend kiểm chữ ký webhook payOS.</text>
+    <text x="731" y="575" font-size="16" font-weight="400" text-anchor="start" fill="#264659">Webhook đến qua yêu cầu riêng.</text>
+  </g>
+</svg>

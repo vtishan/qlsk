@@ -1,0 +1,170 @@
+﻿HỆ THỐNG QUẢN LÝ SỰ KIỆN (QLSK)
+2. PHÂN TÍCH CHỨC NĂNG
+
+2.1. Phạm vi
+
+QLSK là website quản lý vòng đời sự kiện, từ chuẩn bị địa điểm và suất
+diễn, xét duyệt và công bố đến bán vé, vào cổng, xử lý sau bán và đối soát.
+Sự kiện có thể có nhiều suất; lịch bán, loại vé, giá, chỗ ngồi và lượt
+check-in được quản lý theo suất.
+
+2.2. Các tác nhân và quyền hạn
+
+- Khách chưa đăng nhập: tìm và lọc sự kiện công khai, xem suất, mức giá,
+  địa điểm và lịch bận; đăng ký, đăng nhập hoặc khôi phục mật khẩu.
+- Người dùng: quản lý hồ sơ cá nhân, yêu thích, lịch sử xem và thông báo;
+  chọn ghế, đặt vé, thanh toán, xem đơn và vé QR/PDF; gửi hồ sơ BTC, yêu
+  cầu thuê, hỗ trợ, khiếu nại, hoàn tiền và đánh giá đủ điều kiện.
+- Ban tổ chức (BTC): sau khi hồ sơ được duyệt, tạo và quản lý sự kiện của
+  mình, lập suất, cấu hình loại vé, giá và lịch bán; gửi duyệt, công bố,
+  cấp/thu hồi vé mời, phân công nhân sự, xem báo cáo và phản hồi đối soát.
+- Nhân sự quản lý sự kiện: quét QR, xác nhận thủ công hoặc xem người tham
+  dự theo ba quyền riêng. Mỗi quyền giới hạn theo sự kiện/suất được giao
+  và mất hiệu lực khi BTC thu hồi. Các tác vụ xét duyệt thuộc quyền nền tảng.
+- Quản lý hệ thống: theo nhóm quyền được cấp, xử lý hồ sơ BTC, phiên bản
+  sự kiện, yêu cầu thuê, hỗ trợ, đánh giá, hoàn tiền và đối soát. Quyền
+  duyệt nội dung và quyền tài chính được xét riêng.
+- Quản trị viên: quản lý tài khoản, nhóm quyền, danh mục, banner, địa điểm,
+  khu vực, lịch bảo trì, chính sách, hợp đồng, cấu hình và nhật ký. Check-in
+  vẫn áp dụng điều kiện về vai trò, phạm vi và trạng thái của nghiệp vụ.
+- payOS: hệ thống ngoài cung cấp liên kết thanh toán vé/cọc, trả trạng thái
+  và thông báo giao dịch để QLSK xác minh.
+- SMTP: hệ thống ngoài chuyển mã xác minh email và khôi phục mật khẩu
+  khi đã cấu hình. Vé mời có thể dùng QR hoặc liên kết riêng.
+
+Người mua, người thuê và người nhận vé mời là các bên trong từng giao
+dịch. Khách mời có liên kết hợp lệ có thể trình QR tại cổng; nhận vé
+vào tài khoản cần xác minh đúng liên hệ.
+
+2.3. Biểu đồ Use Case
+
+Mở bieu_do_use_case_tong_quat.png để xem ranh giới QLSK và quan hệ
+giữa tám tác nhân với các nhóm ca sử dụng. Có thể tra use case chi tiết
+theo từng tác nhân trong ../docs/bao-cao/he-thong.md, mục 2.3.3.
+
+- Đặt vé luôn bao gồm kiểm tra tồn ghế, sức chứa và hạn mức (include).
+- Thanh toán qua payOS phát sinh khi đơn có tiền phải thu (extend).
+  Tương tự, thuê địa điểm chỉ phát sinh thanh toán khi có khoản cọc.
+- Đăng nhập là tiền điều kiện cho đặt vé và các yêu cầu cá nhân;
+  một phiên hợp lệ có thể dùng cho nhiều lần thao tác.
+
+2.4. Các nhóm chức năng
+
+1. Tài khoản và phân quyền: đăng ký, đăng nhập, xác minh email, khôi phục
+   mật khẩu, thông báo, lịch sử xem, cấp và thu hồi quyền.
+2. Danh mục công khai: tìm/lọc sự kiện, lịch, suất, giá theo suất/khu vực,
+   địa điểm, tiện ích, sức chứa, giá thuê và lịch bận.
+3. Chuẩn bị và công bố: hồ sơ BTC, thuê và hủy thuê, đặt cọc, tạo sự kiện,
+   lập suất, cấu hình khu vực, ghế đơn/đôi/cụm, loại vé, phiên bản và duyệt.
+4. Bán vé: kiểm tồn theo suất, giữ ghế và lượt voucher, tính tiền, thanh
+   toán, phát vé, tra đơn, mở QR, tải/in PDF và hủy đơn khi đủ điều kiện.
+5. Vận hành tại cổng: cấp, chia sẻ, liên kết và thu hồi vé mời; phân công,
+   xem người tham dự, check-in QR/thủ công và nhật ký.
+6. Hậu mãi: tự hủy vé, hoãn/hủy/đình chỉ sự kiện, xét hoàn tiền, hỗ trợ,
+   khiếu nại, phản hồi và tiếp nhận đánh giá chờ duyệt.
+7. Tài chính và quản trị: hợp đồng phí, voucher, giao dịch, đối soát,
+   theo dõi chi trả, quản lý danh mục/chính sách/cấu hình, giám sát,
+   nhật ký và xuất báo cáo theo quyền.
+
+2.5. Hai luồng nghiệp vụ trọng tâm
+
+A. Tạo, duyệt và công bố sự kiện
+
+Tiền điều kiện: BTC đã được duyệt và có quyền với sự kiện.
+1. BTC tạo nháp, chọn địa điểm và khai báo suất, khu vực, giá, lịch bán;
+   gửi phiên bản đến người quản lý có quyền duyệt.
+2. QLSK kiểm tra lịch, cấu hình và sức chứa. Nếu suất gắn hồ sơ thuê đã
+   xác nhận, thời gian suất phải nằm trọn trong khung thuê.
+3. Quản lý xét phiên bản, lưu quyết định và lý do. Bản tạo mới được duyệt
+   chuyển thành “Đã duyệt · Chưa công bố”.
+4. BTC xem trước và xác nhận công bố. QLSK kiểm điều kiện lần nữa và
+   hiển thị sự kiện. Suất nhận đặt vé khi vào khung bán và còn chỗ.
+Ngoại lệ: từ chối thì BTC xem lý do, sửa và gửi lại. Mở lại bản đã duyệt
+trước công bố cần duyệt lại. Với sự kiện đã công khai, khách vẫn thấy bản
+đang có hiệu lực trong lúc bản sửa chờ duyệt hoặc bị từ chối. Đình chỉ
+chặn bán. Hoãn/hủy có thể bị chặn khi còn vé hoặc đơn cần xử lý.
+
+B. Đặt ghế, thanh toán và phát hành vé
+
+Tiền điều kiện: người mua đã đăng nhập; sự kiện công khai, suất mở bán.
+1. Người mua chọn suất, loại vé, ghế, chấp nhận chính sách và nhập
+   voucher nếu có.
+2. QLSK kiểm trong giao dịch: ghế/cụm còn trống, tồn theo loại vé và khu
+   vực, tối đa 10 vé đã mua cộng ghế đang giữ mỗi tài khoản mỗi suất.
+3. QLSK tính tiền vé trừ giảm giá cộng phí dịch vụ. Đơn tổng bằng 0 được
+   chốt và cấp vé ngay. Đơn có tiền cần thu giữ ghế và lượt voucher
+   10 phút, sau đó người mua thanh toán qua payOS.
+4. QLSK đối chiếu kết quả nhà cung cấp, mã tham chiếu, số tiền và thời
+   điểm thu. Khi thu khớp và giữ chỗ còn hiệu lực, QLSK chốt ghế, chốt
+   lượt mã và cấp vé một lần. Người mua mở QR hoặc tải PDF.
+Ngoại lệ: tranh cùng ghế hoặc lượt mã cuối chỉ một giao dịch thành công;
+người còn lại chọn lại. Gửi lại cùng khóa và nội dung trả đơn cũ. Hết hạn
+chưa thu thì nhả ghế và lượt mã. Khoản thu sai chuyển sang nghi vấn.
+Khoản thu đúng nhưng mất hiệu lực giữ ghế được ghi nhận và tạo yêu cầu
+xét hoàn. Webhook lặp không cấp thêm vé.
+
+2.6. Danh mục sơ đồ hoạt động
+
+Bắt đầu từ ô “Bắt đầu” và đi theo chiều mũi tên. Hình chữ nhật bo
+góc là thao tác, tên người hoặc hệ thống thực hiện nằm trong ô.
+Hình thoi là điểm quyết định. Nhãn trên từng mũi tên cho biết điều
+kiện đi tiếp. Nhánh có thể quay lại một bước đã đi qua, nhập vào
+luồng chung hoặc dừng ở một ô bầu dục ghi kết quả.
+
+Nhóm chính đi theo vòng đời sự kiện từ công bố, đặt vé, vào cổng
+đến hoàn tiền và đối soát. Nhóm phụ gồm các thủ tục chuẩn bị,
+tra cứu và hỗ trợ có thể thực hiện độc lập.
+
+1. Tạo, duyệt, công bố và cập nhật sự kiện
+   01_luong_chinh/01-tao-duyet-cong-bo.png
+2. Đặt ghế, voucher, thanh toán và nhận vé
+   01_luong_chinh/02-dat-ve-thanh-toan.png
+3. Vé mời, phân công nhân sự và check-in
+   01_luong_chinh/03-ve-moi-phan-cong-check-in.png
+4. Tự hủy vé, hoãn hoặc hủy sự kiện và hoàn tiền
+   01_luong_chinh/04-hoan-ve-va-thay-doi-su-kien.png
+5. Khóa sổ, đối soát và theo dõi chi trả
+   01_luong_chinh/05-doi-soat-chi-tra.png
+6. Tra cứu công khai, tài khoản và xác thực
+   02_luong_phu/01-tra-cuu-tai-khoan.png
+7. Đăng ký và xét duyệt hồ sơ ban tổ chức
+   02_luong_phu/02-ho-so-ban-to-chuc.png
+8. Thuê địa điểm, đặt cọc và hủy thuê
+   02_luong_phu/03-thue-dia-diem-va-coc.png
+9. Hỗ trợ, khiếu nại và đánh giá
+   02_luong_phu/04-ho-tro-khieu-nai-danh-gia.png
+10. Quản trị, hợp đồng, voucher và báo cáo
+   02_luong_phu/05-quan-tri-hop-dong-voucher-bao-cao.png
+
+Đối chiếu đặc tả: 10 sơ đồ bao quát BP-01 đến BP-18 trong noidung.txt.
+Sơ đồ 1–5 lần lượt bao quát BP-03/04, BP-05–08, BP-09–11, BP-12/13 và
+BP-16. Sơ đồ 6–10 lần lượt bao quát BP-01, BP-02, BP-14/15, BP-18 và BP-17.
+
+2.7. Các điểm cần phân biệt khi đọc báo cáo cũ
+
+- Thuê: cọc 30% trong 24 giờ khi có khoản phải cọc; cọc bằng 0 thì
+  xác nhận khi duyệt. Quy trình nghiệp vụ BP-15 nêu mức hoàn 80% cọc
+  từ 14 ngày, 50% từ 7 đến dưới 14 ngày và 0% dưới 7 ngày. Luồng triển
+  khai chỉ hủy trực tiếp khi đủ điều kiện và chưa phát sinh giao dịch.
+- Tự hủy vé: xét vé chưa dùng, trước suất ít nhất 72 giờ, có thực thu
+  và được chính sách cho phép. Xét phần giá vé thực trả sau phân bổ
+  giảm giá, tách phí dịch vụ. Đặc tả hoãn/hủy giữ hiệu lực vé theo
+  lịch mới khi hoãn và quy định hoàn đủ khoản thực thu khi hủy.
+- Thanh toán trễ: đặc tả có nhánh thử giữ lại ghế. Báo cáo triển khai
+  xác nhận khoản thu rồi chuyển xét hoàn nếu giữ chỗ đã mất hiệu lực.
+- Đối soát: BTC xác nhận hoặc tranh chấp. Hết hạn phản hồi không tự
+  xác nhận. Duyệt hoàn tiền và duyệt đối soát chốt quyết định xử lý.
+  QLSK cho tra bản ghi giải ngân theo quyền. Chuyển tiền cần kênh
+  chi và chứng từ thực chuyển.
+- Tạo/duyệt chiến dịch voucher, hoàn cọc theo mốc, gửi email/SMS vé mời,
+  kiểm duyệt đánh giá, hoãn/hủy khi còn nghĩa vụ với người mua và
+  sao lưu/khôi phục còn có phần thuộc đặc tả hoặc cần nghiệm thu vận hành.
+  Báo cáo QA ghi nhận thanh toán và SMTP theo môi trường kiểm thử.
+
+2.8. Tài liệu đối chiếu
+
+- ../docs/bao-cao/Bao-cao-QLSK.docx và các chương trong ../docs/bao-cao/
+- ../docs/noidung.txt, ../docs/chức_năng.txt và
+  ../docs/thuyet-trinh-use-case-va-luong-hoat-dong.txt
+- ../docs/frontend-standardization/06_GAP_ANALYSIS.md và ../docs/testcases/
+- QLSK_Diagrams_PNG.zip (mẫu ký hiệu hoạt động, điểm quyết định và nhánh xử lý)

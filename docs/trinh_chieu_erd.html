@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trình chiếu ERD · QLSK</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f7f6ef;
+    --ink: #142d2a;
+    --muted: #48615d;
+    --green: #176352;
+    --accent: #e3f0e8;
+    --rule: #b9cbc2;
+    --warm: #f5ead6;
+    --warm-ink: #734917;
+    font-family: "Aptos", "Trebuchet MS", sans-serif;
+    color: var(--ink);
+    background: #15332f;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; min-height: 100svh; display: grid; place-items: center; }
+  button, select { font: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, select:focus-visible, a:focus-visible {
+    outline: 3px solid #0f755d;
+    outline-offset: 3px;
+  }
+  [hidden] { display: none !important; }
+  .deck {
+    width: min(100%, 177.778svh);
+    min-height: min(100svh, 56.25vw);
+    container-type: inline-size;
+    padding: 2.1cqw 3.15cqw 1.7cqw;
+    display: flex;
+    flex-direction: column;
+    background: radial-gradient(ellipse at 98% 0%, #e7efe4, transparent 38%), var(--paper);
+  }
+  .toolbar, .footer, .tools, .pager { display: flex; align-items: center; }
+  .toolbar, .footer { justify-content: space-between; gap: 16px; }
+  .toolbar { padding-bottom: 1.35cqw; border-bottom: 1px solid var(--rule); }
+  .brand { font-weight: 750; color: var(--green); font-size: 1.38cqw; }
+  .tools, .pager { gap: 8px; }
+  .control {
+    padding: .52em .82em;
+    border-radius: 7px;
+    border: 1px solid var(--rule);
+    background: #ffffffb5;
+    color: var(--ink);
+    font-size: clamp(14px, 1.18cqw, 20px);
+    font-weight: 650;
+  }
+  .control:hover { border-color: var(--green); background: var(--accent); }
+  .control:disabled { opacity: .43; cursor: default; }
+  .control.major { background: var(--green); border-color: var(--green); color: white; }
+  .control.major:hover { background: #0c5243; }
+  #slides { flex: 1; }
+  .slide { padding-top: 1.7cqw; flex: 1; }
+  .slide h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 4.1cqw;
+    line-height: 1.05;
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: -.04em;
+  }
+  .intro { font-size: 1.68cqw; line-height: 1.35; margin: .55em 0 .65em; color: var(--muted); }
+  .diagram {
+    position: relative;
+    isolation: isolate;
+    aspect-ratio: 1200 / 340;
+    background-image: radial-gradient(#bccdc4 1px, transparent 1px);
+    background-size: 18px 18px;
+    border-radius: 11px;
+  }
+  .diagram svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .entity {
+    position: absolute;
+    width: 20%;
+    height: 36.47%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: .4cqw;
+    text-align: left;
+    padding: .7cqw .95cqw;
+    border-radius: 8px;
+    border: 1px solid #87ac9e;
+    border-top: .38cqw solid var(--green);
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 3px 12px #154c3711;
+  }
+  .entity:hover { background: var(--accent); border-color: var(--green); }
+  .entity.support { border-color: #bf9a62; border-top-color: #956325; }
+  .entity.support:hover { background: var(--warm); border-color: var(--warm-ink); }
+  .entity strong { font-size: 1.74cqw; letter-spacing: -.037em; line-height: 1.12; }
+  .entity small { font-size: 1.36cqw; line-height: 1.15; color: var(--muted); }
+  .entity-fields { color: var(--green); font: 700 1.18cqw Consolas, monospace; }
+  .caption {
+    margin: .7cqw 0 1.25cqw;
+    padding: .72cqw 1.18cqw;
+    border-left: .29cqw solid var(--green);
+    background: var(--accent);
+    font-size: 1.55cqw;
+    line-height: 1.37;
+  }
+  .footer { border-top: 1px solid var(--rule); padding-top: .85cqw; }
+  .keys, .page-no { color: var(--muted); font-size: clamp(13px, 1.16cqw, 18px); }
+  .page-no { min-width: 3em; text-align: center; font-variant-numeric: tabular-nums; }
+  dialog {
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    width: min(1050px, 94vw);
+    max-height: 90svh;
+    box-shadow: 0 18px 60px #0d25234a;
+  }
+  dialog::backdrop { background: #122d28bb; }
+  .detail-top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    background: var(--accent);
+    border-bottom: 1px solid var(--rule);
+  }
+  .detail-top label { font-weight: 700; }
+  .detail-top select { min-width: min(250px, 52vw); }
+  .detail-top form { margin-left: auto; }
+  .detail-content { padding: 0 20px 18px; }
+  .detail-content h2 { margin: .65em 0 .2em; font-size: clamp(24px, 3vw, 38px); }
+  .detail-content p { margin: 0 0 .9em; color: var(--muted); }
+  .column-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: clamp(14px, 1.28vw, 19px); }
+  th, td { border-bottom: 1px solid #c7d5cf; padding: .48em .55em; text-align: left; }
+  th { background: #dcebe2; }
+  td:nth-child(-n+3) { white-space: nowrap; }
+  td:first-child, td:nth-child(2), .references { font-family: Consolas, monospace; }
+  tr:nth-child(even) td { background: #eef3ec; }
+  .references { padding-left: 1.4em; line-height: 1.55; overflow-wrap: anywhere; }
+  @media (max-width: 760px) {
+    body { display: block; }
+    .deck { width: 100%; min-height: 100svh; padding: 16px; }
+    .brand { font-size: 15px; }
+    .slide { padding-top: 18px; }
+    .slide h1 { font-size: max(27px, 5.4vw); }
+    .intro, .caption { font-size: 16px; margin: 12px 0; padding-block: 8px; }
+    .diagram-scroll { overflow-x: auto; }
+    .diagram { min-width: 740px; }
+    .entity { gap: 4px; padding: 5px 7px; }
+    .entity strong { font-size: 13px; }
+    .entity small { font-size: 11px; }
+    .entity-fields { font-size: 10px; }
+    .toolbar, .footer { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+  <header class="toolbar">
+    <span class="brand">QLSK / Sơ đồ cơ sở dữ liệu</span>
+    <div class="tools">
+      <button class="control" type="button" id="browse">Tra bảng</button>
+      <button class="control major" type="button" id="fullscreen">Toàn màn hình</button>
+    </div>
+  </header>
+  <div id="slides"></div>
+  <footer class="footer">
+    <span class="keys">Chọn một bảng để xem đủ cột và khóa ngoại.</span>
+    <div class="pager" aria-label="Chuyển trang">
+      <button class="control" id="previous" type="button" aria-label="Trang trước">←</button>
+      <span class="page-no" id="page" aria-live="polite"></span>
+      <button class="control" id="next" type="button" aria-label="Trang sau">→</button>
+    </div>
+  </footer>
+  <dialog id="details" aria-labelledby="detail-title">
+    <header class="detail-top">
+      <label for="table-picker">Bảng dữ liệu</label>
+      <select class="control" id="table-picker"></select>
+      <form method="dialog"><button class="control" type="submit">Đóng</button></form>
+    </header>
+    <section class="detail-content">
+      <h2 id="detail-title"></h2>
+      <p id="detail-description"></p>
+      <div class="column-scroll">
+        <table>
+          <thead><tr><th>Cột</th><th>Kiểu SQL</th><th>NULL</th><th>Khóa và mặc định</th><th>Ý nghĩa</th></tr></thead>
+          <tbody id="columns"></tbody>
+        </table>
+      </div>
+      <ul class="references" id="references"></ul>
+    </section>
+  </dialog>
+</main>
+<script type="application/json" id="schema">{"TaiKhoan":{"description":"Đăng nhập, liên hệ và quyền tài khoản","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["Email","nvarchar(255)","NULL","UNIQUE (xem điều kiện bên dưới)","Địa chỉ email"],["SoDienThoai","nvarchar(15)","NULL","UNIQUE (xem điều kiện bên dưới)","Số điện thoại"],["HoTen","nvarchar(100)","NOT NULL","—","Họ tên tài khoản"],["TenDangNhap","nvarchar(50)","NOT NULL","UNIQUE (xem điều kiện bên dưới)","Tên dùng để đăng nhập"],["MatKhauBam","nvarchar(500)","NOT NULL","—","Giá trị băm mật khẩu"],["VaiTro","int","NOT NULL","DEFAULT 1","Mã vai trò, từ người dùng (1) đến quản trị viên (5)"],["TrangThai","nvarchar(32)","NOT NULL","DEFAULT N'HoatDong'","Trạng thái của TaiKhoan"],["NgayTao","datetime2(3)","NOT NULL","DEFAULT (SYSUTCDATETIME())","Thời điểm tạo bản ghi"],["EmailXacMinhLuc","datetime2(3)","NULL","—","Thời điểm xác minh email"],["SoDienThoaiXacMinhLuc","datetime2(3)","NULL","—","Thời điểm xác minh số điện thoại"],["MaBamKhoiPhuc","nvarchar(128)","NULL","—","Giá trị băm mã khôi phục"],["HanKhoiPhuc","datetime2(3)","NULL","—","Thời điểm mã khôi phục hết hạn"],["PhienBanDangNhap","int","NOT NULL","—","Số phiên bản dùng để vô hiệu hóa phiên cũ"],["QuyenQuanLy","nvarchar(max)","NULL","—","JSON chứa quyền quản lý được cấp"],["SuKienYeuThich","nvarchar(max)","NULL","—","Danh sách mã sự kiện yêu thích"],["SuKienDaXem","nvarchar(max)","NULL","—","Danh sách mã sự kiện đã xem"]],"references":[]},"HoSoBTC":{"description":"Hồ sơ pháp lý và xét duyệt ban tổ chức","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TaiKhoanId","int","NOT NULL","FK2","Tài khoản chủ hồ sơ tổ chức"],["TenToChuc","nvarchar(200)","NOT NULL","—","Tên tổ chức"],["NguoiDaiDien","nvarchar(120)","NOT NULL","—","Họ tên người đại diện"],["MaSoThue","nvarchar(20)","NULL","—","Mã số thuế tổ chức"],["DiaChi","nvarchar(300)","NOT NULL","—","Địa chỉ"],["ThongTinLienHe","nvarchar(300)","NOT NULL","—","Thông tin liên hệ của tổ chức"],["ThongTinNhanTienMaHoa","nvarchar(max)","NULL","—","Thông tin nhận tiền đã được bảo vệ"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của HoSoBTC"],["LyDoTuChoi","nvarchar(max)","NULL","—","Lý do từ chối hồ sơ"],["NgayNop","datetime2(3)","NULL","—","Thời điểm nộp hồ sơ"],["HanDuyet","datetime2(3)","NULL","—","Hạn xét duyệt hồ sơ"],["NguoiDuyetId","int","NULL","FK1","Tài khoản xét duyệt"],["NgayDuyet","datetime2(3)","NULL","—","Thời điểm xét duyệt"]],"references":["FK1 (NguoiDuyetId) → TaiKhoan(Id)","FK2 (TaiKhoanId) → TaiKhoan(Id)"]},"GiayToBTC":{"description":"Thông tin tệp giấy tờ","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["HoSoBTCId","int","NOT NULL","FK1","Tham chiếu bản ghi HoSoBTC"],["LoaiGiayTo","nvarchar(32)","NOT NULL","—","Loại giấy tờ"],["KhoaLuuTru","nvarchar(500)","NOT NULL","—","Khóa tra cứu tệp trong nơi lưu trữ"],["TenTep","nvarchar(255)","NOT NULL","—","Tên tệp giấy tờ"],["LoaiNoiDung","nvarchar(32)","NOT NULL","—","Kiểu MIME của tệp"],["NgayTaiLen","datetime2(3)","NOT NULL","—","Thời điểm tải tệp lên"]],"references":["FK1 (HoSoBTCId) → HoSoBTC(Id)"]},"PhanCongSuKien":{"description":"Quyền nhân sự theo sự kiện hoặc suất","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["SuKienId","int","NOT NULL","FK3, FK4","Tham chiếu bản ghi SuKien"],["SuatDienId","int","NULL","FK4","Tham chiếu bản ghi SuatDien"],["TaiKhoanId","int","NULL","FK2","Tài khoản nhân sự được phân công"],["EmailMoi","nvarchar(255)","NULL","—","Email nhận lời mời phân công"],["MaBamLoiMoi","nvarchar(128)","NULL","—","Giá trị băm mã lời mời phân công"],["HanLoiMoi","datetime2(3)","NULL","—","Thời điểm hết hạn lời mời phân công"],["NguoiPhanCongId","int","NOT NULL","FK1","Tài khoản cấp quyền nhân sự"],["LoaiQuyen","nvarchar(64)","NOT NULL","—","Mã quyền nghiệp vụ được giao"],["NgayPhanCong","datetime2(3)","NOT NULL","—","Thời điểm tạo phân công"],["NgayThuHoi","datetime2(3)","NULL","—","Thời điểm thu hồi phân công"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của PhanCongSuKien"]],"references":["FK1 (NguoiPhanCongId) → TaiKhoan(Id)","FK2 (TaiKhoanId) → TaiKhoan(Id)","FK3 (SuKienId) → SuKien(Id)","FK4 (SuatDienId, SuKienId) → SuatDien(Id, SuKienId)"]},"DanhMucSuKien":{"description":"Danh mục sự kiện công khai","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TenDanhMuc","nvarchar(120)","NOT NULL","—","Tên danh mục sự kiện"],["MoTa","nvarchar(max)","NULL","—","Mô tả bổ sung"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của DanhMucSuKien"]],"references":[]},"SuKien":{"description":"Thông tin sự kiện","columns":[["Id","int","NOT NULL","PK, IDENTITY, FK3","Định danh tự tăng của bản ghi"],["BTCId","int","NOT NULL","FK2","Tham chiếu bản ghi HoSoBTC"],["DanhMucId","int","NOT NULL","FK1","Tham chiếu bản ghi DanhMucSuKien"],["TenSuKien","nvarchar(200)","NOT NULL","—","Tên sự kiện"],["MoTa","nvarchar(max)","NOT NULL","—","Mô tả bổ sung"],["AnhBia","nvarchar(500)","NOT NULL","—","Đường dẫn ảnh bìa sự kiện"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của SuKien"],["NgayTao","datetime2(3)","NOT NULL","—","Thời điểm tạo bản ghi"],["PhienBanCongKhaiId","int","NULL","FK3","Mã phiên bản đang công bố"],["ChoPhepTuHuyVe","bit","NOT NULL","—","Cờ cho phép người mua tự hủy vé"],["HanHoanKhiHoan","datetime2(3)","NULL","—","Hạn hoàn tiền khi sự kiện bị hoãn"]],"references":["FK1 (DanhMucId) → DanhMucSuKien(Id)","FK2 (BTCId) → HoSoBTC(Id)","FK3 (PhienBanCongKhaiId, Id) → PhienBanSuKien(Id, SuKienId)"]},"PhienBanSuKien":{"description":"Lịch sử nội dung và xét duyệt","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["SuKienId","int","NOT NULL","FK3","Tham chiếu bản ghi SuKien"],["SoPhienBan","int","NOT NULL","—","Số thứ tự phiên bản trong sự kiện"],["LoaiYeuCau","nvarchar(32)","NOT NULL","—","Loại yêu cầu nghiệp vụ"],["NoiDung","nvarchar(max)","NOT NULL","—","JSON nội dung phiên bản sự kiện"],["LyDo","nvarchar(max)","NULL","—","Lý do của yêu cầu"],["TrangThaiDuyet","nvarchar(32)","NOT NULL","—","Trạng thái xét duyệt phiên bản"],["NguoiGuiId","int","NOT NULL","FK2","Tài khoản gửi phiên bản sự kiện"],["NgayGui","datetime2(3)","NULL","—","Thời điểm gửi"],["NguoiDuyetId","int","NULL","FK1","Tài khoản xét duyệt"],["NgayDuyet","datetime2(3)","NULL","—","Thời điểm xét duyệt"],["KetQuaDuyet","nvarchar(max)","NULL","—","Nội dung kết quả duyệt phiên bản"]],"references":["FK1 (NguoiDuyetId) → TaiKhoan(Id)","FK2 (NguoiGuiId) → TaiKhoan(Id)","FK3 (SuKienId) → SuKien(Id)"]},"SuatDien":{"description":"Lịch diễn và sơ đồ đã chốt","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["SuKienId","int","NOT NULL","FK2","Tham chiếu bản ghi SuKien"],["DiaDiemId","int","NOT NULL","FK1","Tham chiếu bản ghi DiaDiem"],["ThoiGianBatDau","datetime2(3)","NOT NULL","—","Thời điểm bắt đầu"],["ThoiGianKetThuc","datetime2(3)","NOT NULL","—","Thời điểm kết thúc"],["ThoiGianMoBan","datetime2(3)","NOT NULL","—","Thời điểm mở bán của suất"],["ThoiGianDongBan","datetime2(3)","NOT NULL","—","Thời điểm đóng bán của suất"],["SoDoChot","nvarchar(max)","NOT NULL","—","JSON chụp dữ liệu sơ đồ tại thời điểm chốt suất"],["SucChua","int","NOT NULL","—","Sức chứa tối đa"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của SuatDien"]],"references":["FK1 (DiaDiemId) → DiaDiem(Id)","FK2 (SuKienId) → SuKien(Id)"]},"DiaDiem":{"description":"Địa điểm và giá thuê","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TenDiaDiem","nvarchar(200)","NOT NULL","—","Tên địa điểm"],["DiaChi","nvarchar(300)","NOT NULL","—","Địa chỉ"],["SucChua","int","NOT NULL","—","Sức chứa tối đa"],["GiaThue","decimal(19,0)","NOT NULL","—","Giá thuê địa điểm"],["TienIch","nvarchar(max)","NULL","—","Thông tin tiện ích"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của DiaDiem"]],"references":[]},"KhuVuc":{"description":"Phân khu địa điểm","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["DiaDiemId","int","NOT NULL","FK1","Tham chiếu bản ghi DiaDiem"],["TenKhuVuc","nvarchar(120)","NOT NULL","—","Tên khu vực trong địa điểm"],["SucChua","int","NOT NULL","—","Sức chứa tối đa"]],"references":["FK1 (DiaDiemId) → DiaDiem(Id)"]},"CumGhe":{"description":"Nhóm ghế trong khu vực","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["KhuVucId","int","NOT NULL","FK1","Tham chiếu bản ghi KhuVuc"],["TenCum","nvarchar(120)","NOT NULL","—","Tên cụm ghế"],["LoaiCum","nvarchar(32)","NOT NULL","—","Loại cụm ghế"],["SoCho","int","NOT NULL","—","Số chỗ của cụm"]],"references":["FK1 (KhuVucId) → KhuVuc(Id)"]},"Ghe":{"description":"Vị trí ghế vật lý","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["KhuVucId","int","NOT NULL","FK1, FK2","Tham chiếu bản ghi KhuVuc"],["CumGheId","int","NULL","FK1","Tham chiếu bản ghi CumGhe"],["MaGhe","nvarchar(32)","NOT NULL","—","Mã ghế trong khu vực"],["LoaiGhe","nvarchar(32)","NOT NULL","—","Loại ghế"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của Ghe"]],"references":["FK1 (CumGheId, KhuVucId) → CumGhe(Id, KhuVucId)","FK2 (KhuVucId) → KhuVuc(Id)"]},"YeuCauThue":{"description":"Hồ sơ thuê và tiền cọc","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TaiKhoanId","int","NOT NULL","FK4","Tài khoản gửi yêu cầu thuê"],["DiaDiemId","int","NOT NULL","FK2","Tham chiếu bản ghi DiaDiem"],["ThoiGianBatDau","datetime2(3)","NOT NULL","—","Thời điểm bắt đầu"],["ThoiGianKetThuc","datetime2(3)","NOT NULL","—","Thời điểm kết thúc"],["TongTien","decimal(19,0)","NOT NULL","—","Tổng số tiền phải trả"],["TienCoc","decimal(19,0)","NOT NULL","—","Số tiền đặt cọc thuê"],["HanDatCoc","datetime2(3)","NULL","—","Hạn thanh toán tiền cọc"],["ChinhSachId","int","NOT NULL","FK1","Tham chiếu bản ghi ChinhSach"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của YeuCauThue"],["NguoiDuyetId","int","NULL","FK3","Tài khoản xét duyệt"],["LyDoXuLy","nvarchar(max)","NULL","—","Lý do hoặc ghi chú xử lý yêu cầu"],["NgayHuy","datetime2(3)","NULL","—","Thời điểm hủy yêu cầu"],["NgayTao","datetime2(3)","NULL","—","Thời điểm tạo bản ghi"],["NoiDungYeuCau","nvarchar(max)","NULL","—","Nội dung yêu cầu thuê được bảo vệ"]],"references":["FK1 (ChinhSachId) → ChinhSach(Id)","FK2 (DiaDiemId) → DiaDiem(Id)","FK3 (NguoiDuyetId) → TaiKhoan(Id)","FK4 (TaiKhoanId) → TaiKhoan(Id)"]},"LichDatDiaDiem":{"description":"Khung sử dụng địa điểm","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["DiaDiemId","int","NOT NULL","FK1, FK2, FK3","Tham chiếu bản ghi DiaDiem"],["YeuCauThueId","int","NULL","FK2","Tham chiếu bản ghi YeuCauThue"],["SuatDienId","int","NULL","FK3","Tham chiếu bản ghi SuatDien"],["BatDau","datetime2(3)","NOT NULL","—","Thời điểm bắt đầu khung lịch"],["KetThuc","datetime2(3)","NOT NULL","—","Thời điểm kết thúc khung lịch"],["LoaiLich","nvarchar(32)","NOT NULL","—","Loại khung lịch sử dụng địa điểm"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của LichDatDiaDiem"]],"references":["FK1 (DiaDiemId) → DiaDiem(Id)","FK2 (YeuCauThueId, DiaDiemId) → YeuCauThue(Id, DiaDiemId)","FK3 (SuatDienId, DiaDiemId) → SuatDien(Id, DiaDiemId)"]},"LoaiVe":{"description":"Giá, hạn mức và lịch bán theo suất","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["SuatDienId","int","NOT NULL","FK2","Tham chiếu bản ghi SuatDien"],["KhuVucId","int","NOT NULL","FK1","Tham chiếu bản ghi KhuVuc"],["TenLoaiVe","nvarchar(120)","NOT NULL","—","Tên hạng vé"],["NhomVe","nvarchar(32)","NOT NULL","—","Nhóm vé theo hình thức phục vụ"],["GiaVe","decimal(19,0)","NOT NULL","—","Giá bán một vé"],["SoLuong","int","NOT NULL","—","Hạn mức vé có thể phát hành"],["QuyenLoi","nvarchar(max)","NULL","—","Quyền lợi kèm loại vé"],["BatDauBan","datetime2(3)","NOT NULL","—","Thời điểm mở bán loại vé"],["KetThucBan","datetime2(3)","NOT NULL","—","Thời điểm đóng bán loại vé"]],"references":["FK1 (KhuVucId) → KhuVuc(Id)","FK2 (SuatDienId) → SuatDien(Id)"]},"DonHang":{"description":"Đơn mua và giá đã chốt","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TaiKhoanId","int","NOT NULL","FK2","Tài khoản mua vé"],["SuatDienId","int","NOT NULL","FK4","Tham chiếu bản ghi SuatDien"],["HopDongId","int","NULL","FK3","Tham chiếu bản ghi HopDong"],["ChinhSachId","int","NOT NULL","FK1","Tham chiếu bản ghi ChinhSach"],["TienVe","decimal(19,0)","NOT NULL","—","Tổng tiền vé trước giảm giá"],["TienGiam","decimal(19,0)","NOT NULL","—","Tổng số tiền giảm"],["PhiDichVu","decimal(19,0)","NOT NULL","—","Phí dịch vụ tính cho đơn"],["PhiNenTang","decimal(19,0)","NOT NULL","—","Phí nền tảng"],["TongTien","decimal(19,0)","NOT NULL","—","Tổng số tiền phải trả"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của DonHang"],["NgayTao","datetime2(3)","NOT NULL","—","Thời điểm tạo bản ghi"],["HanThanhToan","datetime2(3)","NOT NULL","—","Thời điểm hết hạn thanh toán đơn"],["KhoaTaoDon","nvarchar(64)","NULL","—","Khóa dùng khi gửi lại yêu cầu tạo đơn"],["DauVanTayTaoDon","nvarchar(64)","NULL","—","Dấu vân tay của nội dung yêu cầu tạo đơn"]],"references":["FK1 (ChinhSachId) → ChinhSach(Id)","FK2 (TaiKhoanId) → TaiKhoan(Id)","FK3 (HopDongId) → HopDong(Id)","FK4 (SuatDienId) → SuatDien(Id)"]},"ChiTietDonHang":{"description":"Dòng loại vé của đơn","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["DonHangId","int","NOT NULL","FK1","Tham chiếu bản ghi DonHang"],["LoaiVeId","int","NOT NULL","FK2","Tham chiếu bản ghi LoaiVe"],["SoLuong","int","NOT NULL","—","Số vé mua ở dòng đơn"],["DonGia","decimal(19,0)","NOT NULL","—","Đơn giá một vé tại thời điểm đặt"],["ThanhTien","decimal(19,0)","NOT NULL","—","Số lượng nhân đơn giá"]],"references":["FK1 (DonHangId) → DonHang(Id)","FK2 (LoaiVeId) → LoaiVe(Id)"]},"GiuGhe":{"description":"Lượt giữ chỗ có thời hạn","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["SuatDienId","int","NOT NULL","FK3","Tham chiếu bản ghi SuatDien"],["GheId","int","NULL","FK2","Tham chiếu bản ghi Ghe"],["ChiTietDonHangId","int","NOT NULL","FK1","Tham chiếu bản ghi ChiTietDonHang"],["HetHan","datetime2(3)","NOT NULL","—","Thời điểm hết hạn giữ chỗ"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của GiuGhe"]],"references":["FK1 (ChiTietDonHangId) → ChiTietDonHang(Id)","FK2 (GheId) → Ghe(Id)","FK3 (SuatDienId) → SuatDien(Id)"]},"Ve":{"description":"Vé phát hành và mã vào cổng","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["ChiTietDonHangId","int","NULL","FK1","Tham chiếu bản ghi ChiTietDonHang"],["GiuGheId","int","NULL","FK3, UNIQUE (xem điều kiện bên dưới)","Tham chiếu bản ghi GiuGhe"],["LoaiVeId","int","NOT NULL","FK4","Tham chiếu bản ghi LoaiVe"],["SuatDienId","int","NOT NULL","FK4, FK5","Tham chiếu bản ghi SuatDien"],["GheId","int","NULL","FK2","Tham chiếu bản ghi Ghe"],["MaVe","nvarchar(64)","NOT NULL","UNIQUE (xem điều kiện bên dưới)","Mã định danh vé"],["MaQR","nvarchar(128)","NOT NULL","UNIQUE (xem điều kiện bên dưới)","Mã dùng để soát vé bằng QR"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của Ve"],["NgayPhatHanh","datetime2(3)","NOT NULL","—","Thời điểm phát hành vé"],["DaCheckInLuc","datetime2(3)","NULL","—","Thời điểm check-in thành công"]],"references":["FK1 (ChiTietDonHangId) → ChiTietDonHang(Id)","FK2 (GheId) → Ghe(Id)","FK3 (GiuGheId) → GiuGhe(Id)","FK4 (LoaiVeId, SuatDienId) → LoaiVe(Id, SuatDienId)","FK5 (SuatDienId) → SuatDien(Id)"]},"VeMoi":{"description":"Thông tin khách mời và quá trình nhận vé","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["VeId","int","NOT NULL","FK2, UNIQUE (xem điều kiện bên dưới)","Tham chiếu bản ghi Ve"],["HoTenKhachMoi","nvarchar(120)","NOT NULL","—","Họ tên khách được mời"],["Email","nvarchar(255)","NULL","—","Email của khách mời"],["SoDienThoai","nvarchar(15)","NULL","—","Số điện thoại của khách mời"],["TaiKhoanNhanId","int","NULL","FK1","Tài khoản đã gắn với lời mời"],["MaBamNhanVe","nvarchar(128)","NULL","—","Giá trị băm mã nhận vé"],["HanNhanVe","datetime2(3)","NULL","—","Hạn nhận vé mời"],["DaGuiLuc","datetime2(3)","NULL","—","Thời điểm gửi lời mời"],["DaNhanLuc","datetime2(3)","NULL","—","Thời điểm nhận vé mời"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của VeMoi"]],"references":["FK1 (TaiKhoanNhanId) → TaiKhoan(Id)","FK2 (VeId) → Ve(Id)"]},"NhatKyCheckIn":{"description":"Nhật ký từng lượt soát vé","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["VeId","int","NOT NULL","FK2, UNIQUE (xem điều kiện bên dưới)","Tham chiếu bản ghi Ve"],["NhanVienId","int","NOT NULL","FK1","Tài khoản nhân sự thực hiện soát vé"],["ThoiGianQuet","datetime2(3)","NOT NULL","—","Thời điểm soát vé"],["KetQua","nvarchar(32)","NOT NULL","—","Kết quả soát vé"],["HinhThuc","nvarchar(32)","NOT NULL","—","Hình thức soát vé, quét hoặc thủ công"]],"references":["FK1 (NhanVienId) → TaiKhoan(Id)","FK2 (VeId) → Ve(Id)"]},"Voucher":{"description":"Điều kiện và hạn mức giảm giá","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["MaVoucher","nvarchar(64)","NOT NULL","UNIQUE (xem điều kiện bên dưới)","Mã ưu đãi"],["SuKienId","int","NULL","FK2","Tham chiếu bản ghi SuKien"],["SuatDienId","int","NULL","FK3","Tham chiếu bản ghi SuatDien"],["KhuVucId","int","NULL","FK1","Tham chiếu bản ghi KhuVuc"],["LoaiGiam","nvarchar(32)","NOT NULL","—","Cách tính mức giảm giá"],["GiaTri","decimal(19,2)","NOT NULL","—","Mức giảm theo số tiền hoặc tỷ lệ"],["MucGiamToiDa","decimal(19,0)","NULL","—","Trần số tiền giảm"],["GiaTriDonToiThieu","decimal(19,0)","NOT NULL","—","Giá trị đơn tối thiểu để áp dụng"],["SoLuong","int","NOT NULL","—","Tổng hạn mức lượt áp dụng"],["LuotMoiTaiKhoan","int","NOT NULL","—","Giới hạn lượt dùng trên mỗi tài khoản"],["NguonTaiTro","nvarchar(32)","NOT NULL","—","Bên chịu chi phí ưu đãi"],["NgayBatDau","datetime2(3)","NOT NULL","—","Thời điểm bắt đầu hiệu lực ưu đãi"],["NgayKetThuc","datetime2(3)","NOT NULL","—","Thời điểm hết hiệu lực ưu đãi"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của Voucher"]],"references":["FK1 (KhuVucId) → KhuVuc(Id)","FK2 (SuKienId) → SuKien(Id)","FK3 (SuatDienId) → SuatDien(Id)"]},"SuDungVoucher":{"description":"Lượt giữ hoặc chốt voucher","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["VoucherId","int","NOT NULL","FK2","Tham chiếu bản ghi Voucher"],["DonHangId","int","NOT NULL","FK1, UNIQUE (xem điều kiện bên dưới)","Tham chiếu bản ghi DonHang"],["SoTienGiam","decimal(19,0)","NOT NULL","—","Số tiền được giảm trên đơn"],["HetHanGiuLuot","datetime2(3)","NOT NULL","—","Thời điểm hết hạn giữ lượt voucher"],["DaChotLuc","datetime2(3)","NULL","—","Thời điểm xác nhận lượt sử dụng"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của SuDungVoucher"]],"references":["FK1 (DonHangId) → DonHang(Id)","FK2 (VoucherId) → Voucher(Id)"]},"GiaoDichThanhToan":{"description":"Lần thanh toán đơn hoặc cọc thuê","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["DonHangId","int","NULL","FK1, UNIQUE (xem điều kiện bên dưới)","Tham chiếu bản ghi DonHang"],["YeuCauThueId","int","NULL","FK2, UNIQUE (xem điều kiện bên dưới)","Tham chiếu bản ghi YeuCauThue"],["MaDonNhaCungCap","nvarchar(128)","NULL","UNIQUE (xem điều kiện bên dưới)","Mã đơn của nhà cung cấp thanh toán"],["MaGiaoDich","nvarchar(128)","NULL","UNIQUE (xem điều kiện bên dưới)","Mã giao dịch bên ngoài"],["SoTienYeuCau","decimal(19,0)","NOT NULL","—","Số tiền cần thu"],["SoTienThucThu","decimal(19,0)","NULL","—","Khoản tiền thực tế nhận được"],["PhuongThuc","nvarchar(32)","NOT NULL","—","Phương thức thanh toán"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của GiaoDichThanhToan"],["NgayThanhToan","datetime2(3)","NULL","—","Thời điểm ghi nhận thanh toán"],["ChungTu","nvarchar(500)","NULL","—","Tham chiếu chứng từ giao dịch"]],"references":["FK1 (DonHangId) → DonHang(Id)","FK2 (YeuCauThueId) → YeuCauThue(Id)"]},"WebhookThanhToan":{"description":"Thông điệp thanh toán đã lọc","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["GiaoDichId","int","NULL","FK1","Tham chiếu bản ghi GiaoDichThanhToan"],["MaSuKienWebhook","nvarchar(128)","NOT NULL","UNIQUE (xem điều kiện bên dưới)","Mã duy nhất của thông điệp webhook"],["NoiDungDaLoc","nvarchar(max)","NOT NULL","—","JSON dữ liệu webhook sau khi lọc"],["ThoiGianNhan","datetime2(3)","NOT NULL","—","Thời điểm nhận webhook"],["TrangThaiXuLy","nvarchar(32)","NOT NULL","—","Trạng thái xử lý webhook"]],"references":["FK1 (GiaoDichId) → GiaoDichThanhToan(Id)"]},"YeuCauHoanTien":{"description":"Yêu cầu hoàn tiền và kết quả duyệt","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TaiKhoanId","int","NOT NULL","FK3","Tham chiếu bản ghi TaiKhoan"],["GiaoDichId","int","NOT NULL","FK1","Tham chiếu bản ghi GiaoDichThanhToan"],["VeId","int","NULL","FK4","Tham chiếu bản ghi Ve"],["KhoaChongLap","nvarchar(128)","NOT NULL","UNIQUE (xem điều kiện bên dưới)","Khóa định danh nghiệp vụ dùng để chống xử lý lặp"],["SoTienYeuCau","decimal(19,0)","NOT NULL","—","Số tiền đề nghị hoàn"],["SoTienDuyet","decimal(19,0)","NULL","—","Số tiền hoàn đã duyệt"],["LoaiYeuCau","nvarchar(32)","NOT NULL","—","Loại yêu cầu nghiệp vụ"],["LyDo","nvarchar(max)","NOT NULL","—","Lý do của yêu cầu"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của YeuCauHoanTien"],["NgayYeuCau","datetime2(3)","NOT NULL","—","Thời điểm gửi yêu cầu hoàn"],["NguoiDuyetId","int","NULL","FK2","Tài khoản xét duyệt"],["NgayDuyet","datetime2(3)","NULL","—","Thời điểm xét duyệt"]],"references":["FK1 (GiaoDichId) → GiaoDichThanhToan(Id)","FK2 (NguoiDuyetId) → TaiKhoan(Id)","FK3 (TaiKhoanId) → TaiKhoan(Id)","FK4 (VeId) → Ve(Id)"]},"GiaoDichHoanTien":{"description":"Lần thực hiện hoàn tiền","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["YeuCauHoanTienId","int","NOT NULL","FK1","Tham chiếu bản ghi YeuCauHoanTien"],["KhoaChongLap","nvarchar(128)","NOT NULL","UNIQUE (xem điều kiện bên dưới)","Khóa định danh nghiệp vụ dùng để chống xử lý lặp"],["MaGiaoDichHoan","nvarchar(128)","NULL","UNIQUE (xem điều kiện bên dưới)","Mã giao dịch hoàn tiền bên ngoài"],["SoTien","decimal(19,0)","NOT NULL","—","Số tiền thực hiện giao dịch"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của GiaoDichHoanTien"],["NgayXuLy","datetime2(3)","NULL","—","Thời điểm thực hiện hoàn tiền"],["ChungTu","nvarchar(500)","NULL","—","Tham chiếu chứng từ giao dịch"]],"references":["FK1 (YeuCauHoanTienId) → YeuCauHoanTien(Id)"]},"HopDong":{"description":"Thỏa thuận phí với ban tổ chức","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["BTCId","int","NOT NULL","FK1","Tham chiếu bản ghi HoSoBTC"],["SuKienId","int","NULL","FK2","Tham chiếu bản ghi SuKien"],["LoaiPhi","nvarchar(32)","NOT NULL","—","Cách tính phí theo hợp đồng"],["TyLePhi","decimal(5,2)","NULL","—","Tỷ lệ phí phần trăm"],["PhiMoiVe","decimal(19,0)","NULL","—","Mức phí cố định trên mỗi vé"],["NoiDung","nvarchar(max)","NOT NULL","—","Nội dung thỏa thuận hợp đồng"],["NgayKy","datetime2(3)","NOT NULL","—","Thời điểm ký hợp đồng"],["HieuLucTu","datetime2(3)","NOT NULL","—","Thời điểm bắt đầu hiệu lực"],["HieuLucDen","datetime2(3)","NULL","—","Thời điểm kết thúc hiệu lực"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của HopDong"]],"references":["FK1 (BTCId) → HoSoBTC(Id)","FK2 (SuKienId) → SuKien(Id)"]},"DoiSoat":{"description":"Phiên bản tổng hợp đối soát","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["SuKienId","int","NOT NULL","FK2","Tham chiếu bản ghi SuKien"],["PhienBan","int","NOT NULL","—","Số phiên bản"],["TuNgay","date","NOT NULL","—","Ngày bắt đầu kỳ đối soát"],["DenNgay","date","NOT NULL","—","Ngày kết thúc kỳ đối soát"],["TongDoanhThu","decimal(19,0)","NOT NULL","—","Doanh thu trong kỳ"],["TongTienHoan","decimal(19,0)","NOT NULL","—","Tổng tiền hoàn trong kỳ"],["PhiNenTang","decimal(19,0)","NOT NULL","—","Phí nền tảng"],["TienDieuChinh","decimal(19,0)","NOT NULL","—","Khoản điều chỉnh khi đối soát"],["TienBTCNhan","decimal(19,0)","NOT NULL","—","Số tiền ban tổ chức được nhận"],["ChiTietDoiSoat","nvarchar(max)","NOT NULL","—","JSON chi tiết đối soát"],["HanXacNhan","datetime2(3)","NOT NULL","—","Hạn xác nhận đối soát"],["NguoiDuyetId","int","NULL","FK1","Tài khoản xét duyệt"],["NgayDuyet","datetime2(3)","NULL","—","Thời điểm xét duyệt"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của DoiSoat"]],"references":["FK1 (NguoiDuyetId) → TaiKhoan(Id)","FK2 (SuKienId) → SuKien(Id)"]},"GiaiNgan":{"description":"Lệnh chi theo bản đối soát","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["DoiSoatId","int","NOT NULL","FK1, UNIQUE (xem điều kiện bên dưới)","Tham chiếu bản ghi DoiSoat"],["KhoaChongLap","nvarchar(128)","NOT NULL","UNIQUE (xem điều kiện bên dưới)","Khóa định danh nghiệp vụ dùng để chống xử lý lặp"],["MaGiaoDich","nvarchar(128)","NULL","UNIQUE (xem điều kiện bên dưới)","Mã giao dịch bên ngoài"],["SoTien","decimal(19,0)","NOT NULL","—","Số tiền thực hiện giao dịch"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của GiaiNgan"],["NgayGiaiNgan","datetime2(3)","NULL","—","Thời điểm giải ngân"],["ChungTu","nvarchar(500)","NULL","—","Tham chiếu chứng từ giao dịch"]],"references":["FK1 (DoiSoatId) → DoiSoat(Id)"]},"ThongBao":{"description":"Thông báo tới tài khoản hoặc khách mời","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TaiKhoanId","int","NULL","FK1","Tham chiếu bản ghi TaiKhoan"],["VeMoiId","int","NULL","FK2","Tham chiếu bản ghi VeMoi"],["TieuDe","nvarchar(200)","NOT NULL","—","Tiêu đề hiển thị"],["NoiDung","nvarchar(max)","NOT NULL","—","Nội dung gửi đến người nhận"],["LoaiThongBao","nvarchar(32)","NOT NULL","—","Loại nội dung thông báo"],["KenhGui","nvarchar(32)","NOT NULL","—","Kênh gửi thông báo"],["TrangThaiGui","nvarchar(32)","NOT NULL","—","Trạng thái gửi thông báo"],["DaDoc","bit","NOT NULL","—","Cờ đánh dấu đã đọc"],["NgayTao","datetime2(3)","NOT NULL","—","Thời điểm tạo bản ghi"],["NgayGui","datetime2(3)","NULL","—","Thời điểm gửi"]],"references":["FK1 (TaiKhoanId) → TaiKhoan(Id)","FK2 (VeMoiId) → VeMoi(Id)"]},"KhieuNai":{"description":"Hồ sơ hỗ trợ và kết quả xử lý","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TaiKhoanId","int","NOT NULL","FK2","Tham chiếu bản ghi TaiKhoan"],["SuKienId","int","NULL","FK4","Tham chiếu bản ghi SuKien"],["VeId","int","NULL","FK5","Tham chiếu bản ghi Ve"],["YeuCauThueId","int","NULL","FK3","Tham chiếu bản ghi YeuCauThue"],["TieuDe","nvarchar(200)","NOT NULL","—","Tiêu đề hiển thị"],["NoiDung","nvarchar(max)","NOT NULL","—","Chi tiết khiếu nại"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của KhieuNai"],["NguoiXuLyId","int","NULL","FK1","Tài khoản xử lý khiếu nại"],["NgayTao","datetime2(3)","NOT NULL","—","Thời điểm tạo bản ghi"],["KetQuaXuLy","nvarchar(max)","NULL","—","Kết quả xử lý khiếu nại"]],"references":["FK1 (NguoiXuLyId) → TaiKhoan(Id)","FK2 (TaiKhoanId) → TaiKhoan(Id)","FK3 (YeuCauThueId) → YeuCauThue(Id)","FK4 (SuKienId) → SuKien(Id)","FK5 (VeId) → Ve(Id)"]},"DanhGia":{"description":"Điểm và bình luận theo sự kiện","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TaiKhoanId","int","NOT NULL","FK1","Tham chiếu bản ghi TaiKhoan"],["SuKienId","int","NOT NULL","FK2","Tham chiếu bản ghi SuKien"],["SoSao","int","NOT NULL","—","Điểm đánh giá từ 1 đến 5"],["BinhLuan","nvarchar(max)","NULL","—","Nội dung bình luận"],["NgayDanhGia","datetime2(3)","NOT NULL","—","Thời điểm gửi đánh giá"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của DanhGia"]],"references":["FK1 (TaiKhoanId) → TaiKhoan(Id)","FK2 (SuKienId) → SuKien(Id)"]},"Banner":{"description":"Nội dung quảng bá","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TieuDe","nvarchar(200)","NOT NULL","—","Tiêu đề hiển thị"],["HinhAnh","nvarchar(500)","NOT NULL","—","Đường dẫn ảnh banner"],["DuongDan","nvarchar(500)","NULL","—","Liên kết khi chọn banner"],["ThuTu","int","NOT NULL","—","Thứ tự hiển thị"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của Banner"]],"references":[]},"CauHinhHeThong":{"description":"Thiết lập theo khóa","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["Khoa","nvarchar(100)","NOT NULL","UNIQUE (xem điều kiện bên dưới)","Tên khóa cấu hình"],["GiaTri","nvarchar(max)","NOT NULL","—","Giá trị cấu hình"],["MoTa","nvarchar(max)","NULL","—","Mô tả bổ sung"],["NgayCapNhat","datetime2(3)","NOT NULL","—","Thời điểm cập nhật cấu hình"],["NguoiCapNhatId","int","NOT NULL","FK1","Tài khoản cập nhật cấu hình"]],"references":["FK1 (NguoiCapNhatId) → TaiKhoan(Id)"]},"NhatKyHeThong":{"description":"Nhật ký thao tác","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TaiKhoanId","int","NULL","FK1","Tham chiếu bản ghi TaiKhoan"],["HanhDong","nvarchar(100)","NOT NULL","—","Mã hành động được ghi"],["DoiTuong","nvarchar(100)","NOT NULL","—","Loại đối tượng được tác động"],["DoiTuongId","int","NULL","—","Mã đối tượng được tác động"],["ThoiGian","datetime2(3)","NOT NULL","—","Thời điểm thao tác"],["DuLieuThayDoi","nvarchar(max)","NULL","—","JSON mô tả dữ liệu thay đổi"]],"references":["FK1 (TaiKhoanId) → TaiKhoan(Id)"]},"ChinhSach":{"description":"Điều khoản theo phiên bản","columns":[["Id","int","NOT NULL","PK, IDENTITY","Định danh tự tăng của bản ghi"],["TenChinhSach","nvarchar(120)","NOT NULL","—","Tên chính sách"],["NoiDung","nvarchar(max)","NOT NULL","—","Nội dung điều khoản của phiên bản"],["PhienBan","int","NOT NULL","—","Số phiên bản"],["NgayHieuLuc","date","NOT NULL","—","Ngày bắt đầu áp dụng"],["TrangThai","nvarchar(32)","NOT NULL","—","Trạng thái của ChinhSach"]],"references":[]}}</script>
+<script>
+  const schema = JSON.parse(document.getElementById("schema").textContent);
+  const slides = [
+    {
+      title: "Chuẩn bị và công bố sự kiện",
+      intro: "Từ hồ sơ ban tổ chức đến phiên bản sự kiện và lịch diễn.",
+      caption: "Một sự kiện có thể có nhiều phiên bản và nhiều suất diễn. Mỗi suất gắn với một địa điểm.",
+      nodes: [
+        ["TaiKhoan", "Tài khoản", 0, 0, "Id · VaiTro"],
+        ["HoSoBTC", "Hồ sơ ban tổ chức", 1, 0, "Id · TaiKhoanId"],
+        ["SuKien", "Sự kiện", 2, 0, "Id · BTCId"],
+        ["SuatDien", "Suất diễn", 3, 0, "Id · SuKienId"],
+        ["GiayToBTC", "Giấy tờ hồ sơ", 1, 1, "Id · HoSoBTCId"],
+        ["PhienBanSuKien", "Phiên bản sự kiện", 2, 1, "Id · SuKienId"],
+        ["DiaDiem", "Địa điểm", 3, 1, "Id · TenDiaDiem"]
+      ],
+      links: [
+        ["TaiKhoan", "HoSoBTC", "TaiKhoanId"],
+        ["HoSoBTC", "SuKien", "BTCId"],
+        ["SuKien", "SuatDien", "SuKienId"],
+        ["HoSoBTC", "GiayToBTC", "HoSoBTCId"],
+        ["SuKien", "PhienBanSuKien", "SuKienId"],
+        ["DiaDiem", "SuatDien", "DiaDiemId"]
+      ]
+    },
+    {
+      title: "Đặt vé, soát vé và hoàn tiền",
+      intro: "Theo dõi vé đã mua và giao dịch thanh toán của đơn.",
+      caption: "Đơn hàng tách thành các dòng vé. Mọi lượt soát được ghi lại, với tối đa một lượt thành công cho mỗi vé.",
+      nodes: [
+        ["DonHang", "Đơn hàng", 0, 0, "Id · TongTien"],
+        ["ChiTietDonHang", "Dòng vé trong đơn", 1, 0, "Id · DonHangId"],
+        ["Ve", "Vé phát hành", 2, 0, "Id · MaQR"],
+        ["NhatKyCheckIn", "Lượt soát vé", 3, 0, "Id · VeId"],
+        ["GiaoDichThanhToan", "Thanh toán", 0, 1, "Id · DonHangId", true],
+        ["YeuCauHoanTien", "Yêu cầu hoàn tiền", 1, 1, "Id · GiaoDichId", true],
+        ["GiaoDichHoanTien", "Lần hoàn tiền", 2, 1, "Id · SoTien", true]
+      ],
+      links: [
+        ["DonHang", "ChiTietDonHang", "DonHangId"],
+        ["ChiTietDonHang", "Ve", "ChiTietDonHangId"],
+        ["Ve", "NhatKyCheckIn", "VeId"],
+        ["DonHang", "GiaoDichThanhToan", "DonHangId"],
+        ["GiaoDichThanhToan", "YeuCauHoanTien", "GiaoDichId"],
+        ["YeuCauHoanTien", "GiaoDichHoanTien", "YeuCauHoanTienId"]
+      ]
+    }
+  ];
+  const svgNS = "http://www.w3.org/2000/svg";
+  const dialog = document.getElementById("details");
+  const picker = document.getElementById("table-picker");
+  const deck = document.getElementById("deck");
+  const slideContainer = document.getElementById("slides");
+  let active = 0;
+
+  function svgElement(name, attributes) {
+    const element = document.createElementNS(svgNS, name);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    return element;
+  }
+
+  function addMark(group, edgePoint, direction, optional, many) {
+    const [x, y] = edgePoint;
+    const perpendicular = [-direction[1], direction[0]];
+    const at = (along, across = 0) => [
+      x + direction[0] * along + perpendicular[0] * across,
+      y + direction[1] * along + perpendicular[1] * across
+    ];
+    const line = (a, b) => group.append(svgElement("path", {d: "M" + a.join(" ") + "L" + b.join(" ")}));
+    if (many) {
+      line(at(2, -7), at(13));
+      line(at(2, 7), at(13));
+      line(at(2), at(13));
+    } else {
+      line(at(7, -7), at(7, 7));
+    }
+    if (optional) {
+      const [cx, cy] = at(22);
+      group.append(svgElement("circle", {cx, cy, r: 5, fill: "#f7f6ef"}));
+    } else {
+      line(at(22, -7), at(22, 7));
+    }
+  }
+
+  function drawRelation(svg, parent, child, field) {
+    const vertical = parent.x === child.x;
+    const direction = vertical ? [0, Math.sign(child.y - parent.y)] : [Math.sign(child.x - parent.x), 0];
+    const from = [parent.x + 120 + direction[0] * 120, parent.y + 62 + direction[1] * 62];
+    const to = [child.x + 120 - direction[0] * 120, child.y + 62 - direction[1] * 62];
+    const optional = schema[child.name].columns.find(column => column[0] === field)[2] === "NULL";
+    const group = svgElement("g", {stroke: "#315c52", "stroke-width": "2.1", fill: "none"});
+    const title = svgElement("title", {});
+    title.textContent = child.name + "." + field + " → " + parent.name + ".Id (" + (optional ? "0..1" : "1..1") + " / 0..N)";
+    group.append(title);
+    group.append(svgElement("path", {d: "M" + from.join(" ") + "L" + to.join(" "), "stroke-dasharray": "4 3"}));
+    addMark(group, from, direction, optional, false);
+    addMark(group, to, [-direction[0], -direction[1]], true, true);
+    svg.append(group);
+  }
+
+  function openTable(name) {
+    picker.value = name;
+    const entry = schema[name];
+    document.getElementById("detail-title").textContent = name;
+    document.getElementById("detail-description").textContent = entry.description + " · " + entry.columns.length + " cột";
+    const rows = entry.columns.map(values => {
+      const row = document.createElement("tr");
+      for (const value of values) {
+        const cell = row.insertCell();
+        cell.textContent = value;
+      }
+      return row;
+    });
+    document.getElementById("columns").replaceChildren(...rows);
+    const references = document.getElementById("references");
+    references.replaceChildren(...entry.references.map(reference => {
+      const item = document.createElement("li");
+      item.textContent = reference;
+      return item;
+    }));
+    references.hidden = entry.references.length === 0;
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+
+  function makeSlide(spec, number) {
+    const section = document.createElement("section");
+    section.className = "slide";
+    section.setAttribute("aria-labelledby", "slide-title-" + number);
+    section.innerHTML = '<h1 id="slide-title-' + number + '"></h1><p class="intro"></p><div class="diagram-scroll"><div class="diagram"></div></div><p class="caption"></p>';
+    section.querySelector("h1").textContent = spec.title;
+    section.querySelector(".intro").textContent = spec.intro;
+    section.querySelector(".caption").textContent = spec.caption;
+    const diagram = section.querySelector(".diagram");
+    const svg = svgElement("svg", {viewBox: "0 0 1200 340", "aria-label": "Quan hệ Crow’s Foot", role: "img"});
+    diagram.append(svg);
+    const positions = new Map();
+    for (const [name, label, column, row, fields, support] of spec.nodes) {
+      const x = 6 + 316 * column;
+      const y = 10 + 192 * row;
+      const node = document.createElement("button");
+      node.type = "button";
+      node.className = support ? "entity support" : "entity";
+      node.style.left = (x / 12) + "%";
+      node.style.top = (y / 3.4) + "%";
+      node.innerHTML = '<strong></strong><small></small><span class="entity-fields"></span>';
+      node.children[0].textContent = name;
+      node.children[1].textContent = label;
+      node.children[2].textContent = fields;
+      node.addEventListener("click", () => openTable(name));
+      diagram.append(node);
+      positions.set(name, {name, x, y});
+    }
+    for (const [parent, child, field] of spec.links) drawRelation(svg, positions.get(parent), positions.get(child), field);
+    return section;
+  }
+
+  const screens = slides.map(makeSlide);
+  slideContainer.replaceChildren(...screens);
+  picker.replaceChildren(...Object.keys(schema).sort().map(name => new Option(name, name)));
+  picker.addEventListener("change", () => openTable(picker.value));
+  document.getElementById("browse").addEventListener("click", () => openTable(slides[active].nodes[0][0]));
+
+  const previous = document.getElementById("previous");
+  const next = document.getElementById("next");
+  function go(index) {
+    active = Math.max(0, Math.min(index, screens.length - 1));
+    screens.forEach((screen, i) => { screen.hidden = i !== active; });
+    previous.disabled = active === 0;
+    next.disabled = active === screens.length - 1;
+    document.getElementById("page").textContent = (active + 1) + " / " + screens.length;
+  }
+  previous.addEventListener("click", () => go(active - 1));
+  next.addEventListener("click", () => go(active + 1));
+  document.addEventListener("keydown", event => {
+    if (dialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      go(active + (event.key === "ArrowRight" ? 1 : -1));
+    }
+  });
+
+  const fullscreen = document.getElementById("fullscreen");
+  fullscreen.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      fullscreen.textContent = "Toàn màn hình · F11";
+    }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    fullscreen.textContent = document.fullscreenElement ? "Thoát toàn màn hình" : "Toàn màn hình";
+  });
+  go(0);
+</script>
+</body>
+</html>

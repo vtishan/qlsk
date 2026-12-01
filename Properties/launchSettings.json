@@ -11,7 +11,8 @@
       "commandName": "Project",
       "applicationUrl": "http://127.0.0.1:5849",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__QLSK": "Server=(localdb)\\MSSQLLocalDB;Database=QLSK_Demo_Local;Integrated Security=True;TrustServerCertificate=True"
       }
     }
   }

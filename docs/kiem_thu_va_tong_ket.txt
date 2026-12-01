@@ -1,0 +1,34 @@
+7. KIỂM THỬ VÀ TỔNG KẾT
+Hệ thống quản lý sự kiện (QLSK)
+
+7.1. Kết quả kiểm thử
+
+- Hồ sơ nghiệm thu ngày 21/11/2026 ghi nhận 81/81 ca giao diện đạt trên Microsoft Edge, bao quát khách, người dùng, BTC, nhân sự sự kiện, quản lý và quản trị viên. Các ca đã lưu có bằng chứng thao tác và kết quả theo từng vai trò.
+- Ngày 28/11/2026, mã nguồn hiện tại biên dịch thành công trên .NET 10. Kịch bản test/qlsk_sql_smoke.py đạt trên SQL Server LocalDB riêng. Các ca xác nhận đăng ký, đăng nhập, phạm vi quyền, duyệt và công bố sự kiện, đặt vé miễn phí, QR/PDF, thuê địa điểm, hỗ trợ và xuất Excel/Word.
+- Giao diện được kiểm tra trên Edge với khung nhìn 1440 × 900, 768 × 1000 và 375 × 812 px. Các trang đại diện tải được, vùng trang được kiểm tra không tràn ngang, điều hướng và hộp thoại hoạt động qua các ca đã chạy. Đây là kết quả mô phỏng kích thước máy tính, máy tính bảng và điện thoại.
+- Về độ ổn định, hai yêu cầu đồng thời cho cùng một ghế chỉ có một yêu cầu thành công. Gửi lại cùng đơn trả về cùng mã, duyệt trùng lịch thuê bị chặn và check-in lặp giữ nguyên thời điểm ban đầu. Khi khởi tạo dữ liệu có hai cảnh báo EF Core về giá trị mặc định của trường trạng thái và vai trò tài khoản.
+- Bộ kiểm tra API công khai đạt 7/10 khi dùng ngưỡng giá cố định của dữ liệu QA cũ. Hai phép lọc trả danh sách rỗng trên dữ liệu demo và ca chi tiết địa điểm phụ thuộc thiếu dữ liệu đầu vào. Khi chọn ngưỡng từ dữ liệu demo, 10/10 kiểm tra đạt. Bằng chứng thanh toán có chữ ký và thư SMTP thuộc các đợt thử mô phỏng đã lưu.
+
+7.2. Kết quả đạt được
+
+QLSK hoàn thành các luồng cốt lõi so với mục tiêu ban đầu. Khách có thể tra cứu sự kiện và lịch địa điểm. Người dùng có thể đăng ký tài khoản, đặt ghế theo suất, nhận vé QR/PDF và theo dõi đơn hoặc yêu cầu. BTC có thể lập suất, định giá, gửi duyệt, công bố, cấp vé mời và phân công nhân sự. Quản lý và quản trị viên có màn hình để xét hồ sơ, quản lý dữ liệu, xử lý hỗ trợ, duyệt hoàn tiền, theo dõi đối soát và xuất báo cáo theo quyền.
+
+Dữ liệu lịch, đơn, ghế và lượt vào cổng được quản lý tập trung. BTC có thể đối chiếu số vé đã phát hành với lượt check-in. Quản lý có thể tra trạng thái hồ sơ, người xử lý và giao dịch liên quan khi cần đối soát.
+
+7.3. Hạn chế hiện tại
+
+- Thu tiền qua payOS và xác minh email, khôi phục mật khẩu qua SMTP cần nghiệm thu với cấu hình triển khai thực tế. Phân hệ tài chính đã có xét duyệt hoàn và tra cứu giải ngân. Chuyển tiền hoàn hoặc chi trả qua ngân hàng vẫn cần kênh chi và xác nhận giao dịch.
+- Quản lý voucher hiện có API danh sách và chi tiết, còn thiếu thao tác tạo, sửa và tạm dừng chiến dịch. PDF vé hiện chủ yếu chứa mã QR. Hoãn hoặc hủy sự kiện đã bán vé còn thiếu luồng xử lý đồng bộ thông báo và hoàn tiền cho người mua.
+- Phạm vi kiểm thử hiện có tập trung vào dữ liệu QA và demo. Chưa có số đo tải cao hoặc tải kéo dài, kiểm tra đa trình duyệt và thiết bị thật, hay bằng chứng diễn tập khôi phục dữ liệu và kho khóa.
+
+7.4. Hướng phát triển
+
+- Nghiệm thu thu tiền vé và cọc trên môi trường triển khai. Tích hợp kênh chi cho hoàn tiền và giải ngân, lưu mã tham chiếu và chứng từ để đối chiếu và tránh chuyển lặp.
+- Hoàn thiện quy trình hoãn/hủy sự kiện đã bán vé, theo dõi danh sách vé bị ảnh hưởng, thông báo và trạng thái đổi hoặc hoàn. Bổ sung quản lý voucher và thông tin sự kiện, suất, ghế trên PDF vé.
+- Tự động hóa ca kiểm thử thời hạn, phân quyền và tranh chấp ghế. Đo tải giờ mở bán, thử trên nhiều trình duyệt và thiết bị thật, đồng thời diễn tập sao lưu và khôi phục SQL Server cùng kho khóa.
+
+7.5. Tổng kết
+
+Quá trình thực hiện đi từ phân tích vai trò và quy tắc nghiệp vụ, thiết kế cơ sở dữ liệu đến xây dựng API, giao diện và kiểm thử theo kịch bản. Đồ án giúp củng cố kỹ năng phát triển web với ASP.NET Core, EF Core, SQL Server và JavaScript, đồng thời rèn cách bảo đảm tính nhất quán khi nhiều yêu cầu ghi cùng dữ liệu, kiểm tra quyền theo phạm vi và đối chiếu kết quả qua giao diện, API và cơ sở dữ liệu.
+
+Đối chiếu bằng chứng tại docs/testcases/README.md, docs/frontend-standardization/08_IMPLEMENTATION_REPORT.md, docs/bao-cao/kiem-thu.md và báo_cáo/thietkegiaodien.txt.

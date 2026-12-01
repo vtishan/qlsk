@@ -1,0 +1,25 @@
+1. GIỚI THIỆU DỰ ÁN
+Hệ thống quản lý sự kiện (QLSK)
+
+1.1. Bối cảnh và vấn đề
+
+Người tham dự cần biết sự kiện diễn ra ở đâu, vào giờ nào, giá vé bao nhiêu và suất mình chọn còn chỗ hay không. Khi thông tin nằm rải rác ở nhiều kênh, khách khó so sánh các suất và theo dõi tình trạng đặt vé. Với ban tổ chức, một sự kiện có thể có nhiều suất dùng chung địa điểm và sơ đồ ghế, nhưng mỗi suất có lịch bán, số chỗ còn lại và danh sách người đã vào cổng riêng.
+
+Nếu lịch địa điểm, đơn hàng và dữ liệu soát vé được quản lý thủ công, các bên dễ gặp tình trạng trùng lịch thuê, bán cùng một ghế cho hai khách trong một suất hoặc ghi nhận một vé vào cổng nhiều lần. Sau sự kiện, việc tổng hợp doanh thu, đối chiếu khoản thu và theo dõi yêu cầu hoàn tiền cũng mất thời gian khi dữ liệu nằm ở nhiều nơi.
+
+1.2. Giải pháp và mục tiêu
+
+QLSK tập trung các nghiệp vụ trên một website, từ chuẩn bị, xét duyệt và công bố sự kiện đến đặt vé, soát vé và đối soát sau sự kiện.
+
+- Chuẩn bị sự kiện. Hệ thống cho phép tra cứu lịch địa điểm, gửi và theo dõi yêu cầu thuê, kiểm tra trùng lịch khi xét duyệt. Ban tổ chức thiết lập suất diễn, loại vé, giá và sức chứa, sau đó gửi nội dung để xét duyệt trước khi công bố.
+- Đặt vé và vào cổng. Người dùng chọn suất và chỗ, thanh toán qua payOS khi cổng được cấu hình và nhận vé điện tử có mã QR khi đơn đủ điều kiện. Hệ thống giữ ghế có thời hạn để tránh bán trùng và kiểm tra vé đúng suất, đúng trạng thái để mỗi vé chỉ được xác nhận vào cổng một lần.
+- Theo dõi và xử lý sau bán. Hệ thống lưu trạng thái đơn hàng, giao dịch, lượt vào cổng và lịch sử xử lý. Người có quyền có thể giải quyết yêu cầu hỗ trợ, xét hoàn tiền, đối soát doanh thu và xuất báo cáo từ dữ liệu liên quan.
+
+1.3. Đối tượng sử dụng
+
+- Khách truy cập chưa đăng nhập tìm kiếm sự kiện, xem lịch, so sánh suất và giá vé, tra cứu địa điểm.
+- Người dùng đã đăng nhập đặt vé, xem vé điện tử và lịch sử đơn hàng, gửi yêu cầu thuê địa điểm, hỗ trợ hoặc hoàn tiền, và có thể nộp hồ sơ đăng ký làm ban tổ chức.
+- Ban tổ chức đã được duyệt tạo và công bố sự kiện theo quy trình xét duyệt, quản lý suất và vé mời, phân công nhân viên, theo dõi doanh thu và phản hồi kết quả đối soát của sự kiện mình phụ trách.
+- Nhân viên sự kiện kiểm tra vé bằng mã QR hoặc xác nhận thủ công, tra cứu người tham dự theo quyền được giao tại từng sự kiện hoặc suất diễn.
+- Quản lý hệ thống xét duyệt hồ sơ ban tổ chức, nội dung sự kiện và yêu cầu thuê, xử lý hỗ trợ, hoàn tiền, đối soát và báo cáo theo nhóm quyền được cấp.
+- Quản trị viên quản lý tài khoản và phân quyền, địa điểm, khu vực và sơ đồ ghế, danh mục, chính sách, cấu hình và nhật ký hệ thống.

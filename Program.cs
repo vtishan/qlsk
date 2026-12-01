@@ -21,7 +21,8 @@ using System.Threading.RateLimiting;
 
 const string initialize = "--qlsk-init";
 const string seedDemo = "--qlsk-seed-demo";
-var builder = WebApplication.CreateBuilder(args.Where(arg => arg != initialize && arg != seedDemo).ToArray());
+const string seedSamples = "--qlsk-seed-samples";
+var builder = WebApplication.CreateBuilder(args.Where(arg => arg != initialize && arg != seedDemo && arg != seedSamples).ToArray());
 var connection = builder.Configuration.GetConnectionString("QLSK");
 var configured = !string.IsNullOrWhiteSpace(connection);
 if (configured)
@@ -78,11 +79,13 @@ if (configured)
 }
 
 var app = builder.Build();
-if (args.Contains(initialize) || args.Contains(seedDemo))
+if (args.Contains(initialize) || args.Contains(seedDemo) || args.Contains(seedSamples))
 {
     if (!configured) throw new InvalidOperationException("Cần cấu hình ConnectionStrings:QLSK.");
+    if (args.Contains(seedDemo) && args.Contains(seedSamples))
+        throw new InvalidOperationException("Chọn một bộ dữ liệu mẫu để nạp.");
     await using var scope = app.Services.CreateAsyncScope();
-    await DatabaseSetup.Run(scope.ServiceProvider, app.Environment, args.Contains(seedDemo));
+    await DatabaseSetup.Run(scope.ServiceProvider, app.Environment, args.Contains(seedDemo), args.Contains(seedSamples));
     return;
 }
 

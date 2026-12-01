@@ -14,12 +14,12 @@ export function refreshView() {
   window.dispatchEvent(new Event('qlsk:refresh'));
 }
 
-export function apiCapabilities() {
+export function apiCapabilities(timeoutMs = 6000) {
   if (Date.now() >= capabilityExpiry) {
     capabilityExpiry = Date.now() + 30000;
     capabilities = undefined;
   }
-  capabilities ??= fetch('/api/capabilities', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(6000), headers: { Accept: 'application/json' } })
+  capabilities ??= fetch('/api/capabilities', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(timeoutMs), headers: { Accept: 'application/json' } })
     .then(response => response.ok ? response.json() : null)
     .then(data => data?.version === 1 && Array.isArray(data.operations) ? data : null)
     .catch(() => null);

@@ -1,0 +1,140 @@
+﻿5. THIẾT KẾ GIAO DIỆN
+Hệ thống quản lý sự kiện QLSK
+
+5.1. Tổng quan phong cách thiết kế và bố cục
+
+QLSK sử dụng nền sáng, chữ đậm màu sẫm và các khối nội dung trắng có góc bo. Màu tím nhận diện (#6040DC) dành cho nút chính, liên kết và mục đang chọn. Điểm nhấn xanh chanh (#D9FB78) làm nổi bật một số lời kêu gọi hành động trên nền tối. Ảnh bìa giúp nhận diện sự kiện và địa điểm. Trong khu vực vận hành, bảng, bộ lọc và nhãn trạng thái giúp người dùng đọc nhanh nhiều hồ sơ.
+
+Đầu trang có nhận diện QLSK, điều hướng công khai và khu vực tài khoản. Nội dung công khai dùng ảnh bìa, lưới thẻ, bộ lọc và các khối thông tin. Ở trang chi tiết, nội dung mô tả đi cùng lịch hoặc khối hành động. Khu vực cá nhân dùng tab để chuyển giữa các nhóm dữ liệu. Vận hành và báo cáo dùng menu bên theo quyền ở bên trái, với tiêu đề, bộ lọc, bảng hoặc biểu mẫu ở vùng nội dung. Cuối trang tập hợp các liên kết khám phá, hỗ trợ và chính sách.
+
+5.1.1. Từ khung bố cục đến giao diện hoàn chỉnh
+
+- Khung chi tiết sự kiện đặt ảnh bìa và tên sự kiện ở đầu. Nội dung chương trình và lịch suất được đặt cạnh thông tin nhanh để người xem chọn được suất. Giao diện hoàn chỉnh bổ sung ảnh, ngày giờ, giá, liên kết tải lịch và nút đặt vé theo từng suất. Xem anh_giao_dien/00_khung_bo_cuc.png và anh_giao_dien/04_chi_tiet_su_kien.png.
+- Khung tóm tắt và thanh toán đặt các bước ở trên, chi tiết đơn ở trái và thao tác thanh toán ở phải. Giao diện hiển thị giá chốt và tình trạng đơn. Đơn đã xác nhận mở lối sang Vé của tôi. Ở bước trước đó, khách dùng tab khu vực và sơ đồ có chú giải để chọn ghế. Xem anh_giao_dien/27_tom_tat_don.png và anh_giao_dien/10_chon_ghe.png.
+- Khung tổng quan vận hành đặt menu theo quyền cạnh hàng đợi công việc, lối tắt và hoạt động gần đây. Khi mở một mục từ menu, vùng nội dung có bộ lọc, danh sách trạng thái và đường dẫn mở bản ghi. Xem anh_giao_dien/15_van_hanh_ban_to_chuc.png, anh_giao_dien/16_quan_ly_su_kien.png và anh_giao_dien/18_xet_duyet.png.
+
+Hình 00 là wireframe dựng lại từ bố cục trong mã nguồn hiện tại để minh họa cách tổ chức thông tin. Bộ ảnh 01–61 được chụp trên Microsoft Edge bằng Playwright khi QLSK chạy cục bộ với cơ sở dữ liệu SQL Server LocalDB demo ngày 28/11/2026. Dữ liệu minh họa gồm các tài khoản và hồ sơ mẫu.
+
+5.1.2. Trải nghiệm sử dụng và khả năng tương thích
+
+- Điều hướng bám theo nhiệm vụ. Khách đi từ danh mục đến chi tiết rồi chọn suất. Các trang cá nhân lưu đích quay lại khi được yêu cầu đăng nhập. Trong Vận hành, bộ chọn sự kiện và suất giữ người thao tác đúng phạm vi được giao.
+- Nút chính, tab hiện hành và trạng thái ghế có dấu hiệu nhận biết rõ. Sơ đồ ghế có chú giải bằng chữ. Biểu mẫu có nhãn, hướng dẫn và lỗi gần trường nhập. Giao diện cập nhật điểm lấy nét khi đổi trang và có liên kết bỏ qua điều hướng để vào nội dung chính.
+- Trên máy tính, lưới danh mục, lịch và các trang chi tiết tận dụng nhiều cột. Trên màn hình hẹp, các khối có thể xếp dọc, điều hướng cuộn ngang, bảng rộng cuộn trong vùng bảng và nút nhanh hỗ trợ truy cập chức năng thường dùng. Lịch đã được quan sát ở khung nhìn máy tính bảng 768 × 1024 px. Trang chủ và chi tiết sự kiện đã được quan sát ở khung nhìn điện thoại 390 × 844 px. Các ảnh nghiệp vụ dùng khung nhìn máy tính 1440 × 960 px. Xem anh_giao_dien/22_may_tinh_bang.png, anh_giao_dien/23_dien_thoai.png và anh_giao_dien/37_chi_tiet_su_kien_dien_thoai.png.
+
+5.2. Phân nhóm giao diện theo vai trò
+
+- Khách truy cập xem trang chủ, danh mục, chi tiết sự kiện, lịch, địa điểm và hướng dẫn. Khách có thể mở biểu mẫu đăng ký hoặc đăng nhập từ thanh đầu trang và từ các điểm cần xác thực.
+- Người dùng sử dụng hồ sơ cá nhân, thông báo, yêu thích và lịch sử xem. Các luồng chính gồm chọn suất, đặt ghế, xem vé và đơn, gửi yêu cầu thuê, hoàn tiền hoặc hỗ trợ, và nộp hồ sơ trở thành Ban tổ chức.
+- Ban tổ chức (BTC) theo dõi hồ sơ và yêu cầu thuê. Trong Vận hành, BTC quản lý sự kiện, phiên bản, suất, giá vé, khách mời, đơn, nhân sự và các mục tài chính được cấp cho sự kiện của mình.
+- Nhân sự quản lý sự kiện làm việc trong phạm vi sự kiện hoặc suất được phân công. Quyền quét QR, xác nhận thủ công và xem người tham dự quyết định các mục hiện trong menu tại cổng.
+- Quản lý hệ thống xử lý các hàng đợi được cấp quyền, gồm hồ sơ BTC, phiên bản sự kiện, thuê, hỗ trợ, hoàn tiền và đối soát. Quản lý có thể theo dõi giám sát và lập báo cáo theo quyền.
+- Quản trị viên quản lý tài khoản, quyền, danh mục, địa điểm, ghế, lịch bảo trì, chính sách, cấu hình và nhật ký. Các mục xét duyệt, tài chính và báo cáo mở theo quyền quản trị.
+
+5.3. Đặc tả 13 trang chính
+
+5.3.1. Trang chủ (#home)
+Mục đích là khám phá nhanh sự kiện và địa điểm. Ảnh nổi bật, bộ lọc tìm kiếm, nhóm danh mục, thẻ sự kiện sắp diễn ra và các địa điểm gợi ý tạo nhiều điểm bắt đầu. Người dùng có thể mở thẻ nổi bật hoặc chọn tiêu chí, tìm và mở một kết quả.
+Xem anh_giao_dien/02_trang_chu.png.
+
+5.3.2. Danh sách sự kiện (#events)
+Mục đích là tìm và so sánh sự kiện đã công bố. Bộ lọc gồm từ khóa, nhóm sự kiện, địa điểm, thời gian và khoảng giá tùy dữ liệu. Thẻ kết quả hiển thị ảnh, tên, lịch, địa điểm và giá từ. Người dùng lọc danh sách rồi mở sự kiện cần xem.
+Xem anh_giao_dien/03_danh_sach_su_kien.png.
+
+5.3.3. Chi tiết sự kiện (#event/{id})
+Mục đích là xem nội dung chương trình và xác định suất phù hợp. Ảnh bìa, thông tin BTC, nội dung, lịch suất, địa điểm, giá và hướng dẫn tham dự nằm trong cùng trang. Người dùng xem từng suất, tải ICS hoặc chọn đặt vé cho suất đang mở bán. Các thao tác cá nhân như lưu yêu thích và gửi đánh giá hiển thị theo phiên và điều kiện.
+Xem anh_giao_dien/04_chi_tiet_su_kien.png.
+
+5.3.4. Lịch sự kiện (#calendar)
+Mục đích là tra cứu suất theo ngày và tháng. Bộ lọc, lưới lịch và danh sách suất dùng giờ Việt Nam. Người dùng chuyển tháng, chọn ngày trong lưới, mở chi tiết suất hoặc tải tệp lịch ICS.
+Xem anh_giao_dien/05_lich_su_kien.png.
+
+5.3.5. Danh sách địa điểm (#venues)
+Mục đích là so sánh không gian tổ chức. Bộ lọc hỗ trợ tìm theo từ khóa, khu vực, sức chứa, giá và tiện ích theo dữ liệu có sẵn. Trên thẻ có ảnh, thông tin địa chỉ, sức chứa và giá thuê. Người dùng lọc rồi chọn một địa điểm để xem lịch và thông tin chi tiết.
+Xem anh_giao_dien/06_danh_sach_dia_diem.png.
+
+5.3.6. Chi tiết địa điểm (#venue/{id})
+Mục đích là kiểm tra điều kiện tổ chức và khung giờ trước khi thuê. Trang có ảnh, địa chỉ, sức chứa, giá tham khảo, tiện ích, khu vực và lịch bận. Người dùng chọn ngày, xem lịch rồi mở biểu mẫu yêu cầu thuê với thông tin địa điểm đã chọn.
+Xem anh_giao_dien/07_chi_tiet_dia_diem.png.
+
+5.3.7. Hướng dẫn (#guide)
+Mục đích là tra cứu quy trình và điều khoản. Các tab dẫn đến hướng dẫn đặt vé, quy định, câu hỏi thường gặp và quyền riêng tư. Người dùng chọn chủ đề, đọc nội dung rồi mở tính năng liên quan hoặc liên kết gửi hỗ trợ.
+Xem anh_giao_dien/08_huong_dan.png.
+
+5.3.8. Tài khoản (#account)
+Mục đích là xác thực và quản lý thông tin cá nhân. Hộp đăng nhập có ô email hoặc số điện thoại, mật khẩu và liên kết khôi phục. Đăng ký có trường nhận diện, liên hệ, mật khẩu và xác nhận điều khoản. Sau đăng nhập, người dùng được đưa về đích đã chọn hoặc mở hồ sơ. Từ khu vực tài khoản có thể sửa thông tin, đổi mật khẩu, xác minh liên hệ, xem thông báo, yêu thích và sự kiện đã xem.
+Xem anh_giao_dien/01_dang_nhap.png, anh_giao_dien/24_dang_ky.png, anh_giao_dien/09_tai_khoan.png.
+
+5.3.9. Đặt vé, vé điện tử và đơn hàng (#tickets)
+Mục đích là chọn chỗ, theo dõi giao dịch và sử dụng vé. Các tab gồm Vé của tôi, Lịch sử đơn, Vé mời và Đặt vé.
+
+- Đặt vé. Người dùng chọn sự kiện và suất, sau đó chọn khu vực, ghế hoặc cụm ghế. Sơ đồ phân biệt ghế còn trống, đã chọn, đang giữ, đã bán và bị khóa. Màn hình cập nhật hạn mức, tạm tính và cho nhập mã khuyến mãi. Xem anh_giao_dien/25_chon_suat.png và anh_giao_dien/10_chon_ghe.png.
+- Tóm tắt đơn. Người dùng xem suất, ghế, giá vé, giảm giá, phí, tổng phải trả và trạng thái. Đơn miễn phí hợp lệ có thể xác nhận trực tiếp. Đơn trả phí cần giữ chỗ còn hiệu lực và kết nối payOS. Màn hình có đường dẫn về lịch sử để theo dõi đơn. Xem anh_giao_dien/27_tom_tat_don.png và anh_giao_dien/12_lich_su_don.png.
+- Vé điện tử. Người dùng mở vé đã phát hành, kiểm tra suất, địa điểm, khu vực và ghế. Vé hợp lệ hiển thị QR và nút tải PDF theo quyền. Tab Vé mời hỗ trợ nhận vé bằng liên kết hoặc mã. Xem anh_giao_dien/11_ve_cua_toi.png và anh_giao_dien/26_chi_tiet_ve.png.
+
+5.3.10. Yêu cầu thuê, hoàn tiền và hỗ trợ (#requests)
+Mục đích là gửi hồ sơ và theo dõi kết quả. Ba tab dùng danh sách có thời điểm, trạng thái và liên kết chi tiết. Khi thuê, người dùng chọn địa điểm, khung giờ, số khách, nội dung và điều khoản, sau đó theo dõi xét duyệt và cọc nếu áp dụng. Khi hoàn tiền, người dùng chọn vé đủ điều kiện và gửi lý do. Với hỗ trợ, người dùng nhập chủ đề, nội dung và đối tượng liên quan nếu có, rồi mở yêu cầu để xem phản hồi.
+Xem anh_giao_dien/31_yeu_cau_thue.png, anh_giao_dien/32_bieu_mau_thue_dia_diem.png, anh_giao_dien/29_hoan_tien.png, anh_giao_dien/13_yeu_cau.png và anh_giao_dien/28_gui_ho_tro.png.
+
+5.3.11. Hồ sơ Ban tổ chức (#organizer)
+Mục đích là nộp hồ sơ và theo dõi xét duyệt. Tab Khai hồ sơ hiển thị thông tin cá nhân hoặc tổ chức, người liên hệ, tài liệu đính kèm và thông tin thụ hưởng. Tab Trạng thái và lịch sử trình bày hồ sơ đã nộp, kết quả và lý do. Người dùng khai, đính kèm và gửi hồ sơ, sau đó xem kết quả hoặc chuẩn bị hồ sơ nộp lại khi cần.
+Xem anh_giao_dien/30_khai_ho_so_ban_to_chuc.png và anh_giao_dien/14_ho_so_ban_to_chuc.png.
+
+5.3.12. Vận hành (#work)
+Mục đích là xử lý nghiệp vụ theo vai trò. Tổng quan hiển thị lối tắt, hàng đợi và hoạt động gần đây khi có dữ liệu. Trong từng mục, người dùng chọn sự kiện hoặc suất nếu cần, lọc bảng, mở bản ghi và thực hiện hành động đang khả dụng. Hệ thống hiển thị phản hồi và trạng thái sau thao tác. Mỗi nhóm có các màn hình liệt kê tại mục 5.4.
+Xem anh_giao_dien/15_van_hanh_ban_to_chuc.png.
+
+5.3.13. Báo cáo và xuất tệp (#export)
+Mục đích là xem và xuất dữ liệu trong phạm vi được cấp. Màn hình có bộ lọc loại báo cáo, thời gian, trạng thái và sự kiện hoặc suất khi áp dụng, cùng bảng xem trước và số dòng. Người dùng lọc, đối chiếu bảng, mở hộp chọn định dạng rồi tải Excel, Word hoặc dùng chức năng in/lưu PDF của trình duyệt. Lượt chụp đã thử tải Excel của báo cáo thuê.
+Xem anh_giao_dien/21_bao_cao.png và anh_giao_dien/36_dinh_dang_xuat.png.
+
+5.4. Đặc tả các màn hình trong Vận hành
+
+5.4.1. Sự kiện
+
+- Quản lý sự kiện. Bảng sự kiện theo trạng thái dẫn tới bản ghi và các mục liên quan. BTC chọn Tạo bản nháp, khai tên, danh mục, nội dung và quy định, rồi bổ sung suất và giá vé. Sau khi phiên bản đầu được duyệt, BTC xem trước và xác nhận công khai. Xem anh_giao_dien/16_quan_ly_su_kien.png, anh_giao_dien/61_tao_ban_nhap.png.
+- Phiên bản và lịch suất. Chọn sự kiện, mở phiên bản, đối chiếu loại thay đổi và trạng thái, rồi gửi xét duyệt bản nháp, bản sửa hoặc yêu cầu hoãn/hủy. Xem anh_giao_dien/52_phien_ban.png.
+- Suất diễn. Chọn sự kiện và bản nháp, xem bảng suất, khai địa điểm, lịch diễn, khung bán và sức chứa, hoặc chọn hồ sơ thuê đã xác nhận khi áp dụng. Xem anh_giao_dien/53_suat_dien.png.
+- Loại vé, giá và thời gian bán. Chọn sự kiện, suất và khu vực, đọc bảng loại vé rồi khai hạng, giá, số lượng hoặc thời gian bán của bản nháp. Xem anh_giao_dien/54_loai_ve_va_gia.png.
+- Đơn hàng sự kiện. Chọn sự kiện, lọc bảng đơn theo trạng thái để kiểm tra suất, ngày đặt và số tiền đã chốt, rồi mở đơn cần tra cứu. Xem anh_giao_dien/55_don_hang_su_kien.png.
+- Khách mời. Xem danh sách vé mời, chọn suất, loại vé, ghế và thông tin người nhận để phát hành. Mở vé để tải PDF, tạo liên kết nhận vé hoặc thu hồi khi được phép. Xem anh_giao_dien/56_khach_moi.png.
+- Phân công nhân sự. Chọn sự kiện, tra quyền hiệu lực theo người và suất. BTC nhập email đã xác minh, phạm vi và quyền để cấp, hoặc mở một phân công để thu hồi. Xem anh_giao_dien/57_phan_cong_nhan_su.png.
+- Khuyến mãi. Dùng bộ lọc sự kiện và trạng thái để tra mã, phạm vi, mức giảm và hạn dùng, rồi mở mã để xem chi tiết. Xem anh_giao_dien/58_khuyen_mai.png.
+
+5.4.2. Tại cổng
+
+- Quét QR. Chọn sự kiện và suất được giao, nhập mã từ đầu đọc, xác nhận và xem kết quả, mã vé, thời điểm và lý do phản hồi nếu có. Xem anh_giao_dien/17_check_in.png.
+- Check-in thủ công. Chọn suất, tra bằng mã đơn, email hoặc số điện thoại. Đối chiếu tên, vé và ghế trong bảng kết quả trước khi xác nhận đúng vé. Xem anh_giao_dien/33_check_in_thu_cong.png.
+- Người tham dự. Chọn suất được giao, lọc danh sách vé/người tham dự và mở bản ghi để đối chiếu ghế, loại vé và trạng thái. Xem anh_giao_dien/34_nguoi_tham_du.png.
+- Nhật ký check-in. Chọn suất, xem bảng thời điểm, vé, phương thức và người thao tác, rồi mở lượt cần kiểm tra. Xem anh_giao_dien/60_nhat_ky_check_in.png.
+
+5.4.3. Xét duyệt
+
+- Duyệt hồ sơ Ban tổ chức. Lọc hàng đợi, mở hồ sơ và giấy tờ, rồi ghi quyết định duyệt, từ chối hoặc yêu cầu bổ sung kèm lý do. Xem anh_giao_dien/38_duyet_ho_so_ban_to_chuc.png.
+- Duyệt sự kiện và bản sửa. Lọc hàng đợi, xem loại thay đổi, nội dung và lịch trước khi ghi quyết định với phiên bản được trình. Xem anh_giao_dien/39_duyet_su_kien.png.
+- Duyệt yêu cầu thuê. Lọc theo trạng thái, mở hồ sơ để xem địa điểm, thời gian, giá và điều kiện cọc, rồi ghi quyết định và lý do theo trạng thái. Xem anh_giao_dien/18_xet_duyet.png, anh_giao_dien/35_chi_tiet_xet_duyet.png.
+- Hỗ trợ và tranh chấp. Lọc hồ sơ theo trạng thái, mở yêu cầu và nội dung liên quan, rồi cập nhật phản hồi hoặc kết quả xử lý theo quyền. Xem anh_giao_dien/40_xu_ly_ho_tro.png.
+
+5.4.4. Tài chính
+
+- Giao dịch payOS. Tra bảng giao dịch và mở bản ghi để đối chiếu nguồn thu, số tiền, trạng thái và tham chiếu thanh toán. Xem anh_giao_dien/50_giao_dich_thanh_toan.png.
+- Hoàn tiền. Lọc hồ sơ theo trạng thái, mở bản ghi để xem khoản thu, số đề nghị hoàn và lý do, rồi ghi quyết định khi được cấp quyền. Xem anh_giao_dien/41_xet_hoan_tien.png.
+- Hợp đồng phí. Tra danh sách hiệu lực và điều khoản phí theo BTC hoặc sự kiện. Người có quyền mở chi tiết hoặc khai hợp đồng với phạm vi, công thức phí và thời gian áp dụng. Xem anh_giao_dien/59_hop_dong.png.
+- Đối soát. Chọn sự kiện hoặc lọc kỳ, mở kỳ để đối chiếu tiền vé, khoản hoàn, phí và số tiền BTC nhận. BTC phản hồi kết quả. Người có quyền tài chính lập và xét kỳ theo trạng thái. Xem anh_giao_dien/19_tai_chinh.png.
+- Giải ngân. Lọc danh sách và mở bản ghi để tra kỳ liên quan, số tiền, thời điểm và trạng thái chuyển. Xem anh_giao_dien/51_giai_ngan.png.
+
+5.4.5. Quản trị
+
+- Tài khoản và phân quyền. Tìm hoặc lọc bảng tài khoản, mở hồ sơ để gán quyền, khóa/mở hoặc thu hồi phiên. Xem anh_giao_dien/20_quan_tri.png.
+- Địa điểm và khu vực. Mở danh sách địa điểm, đối chiếu địa chỉ, sức chứa và giá, rồi thêm mới, chỉnh sửa hoặc đổi trạng thái hiển thị. Xem anh_giao_dien/43_quan_tri_dia_diem.png.
+- Khu vực, ghế và cụm ghế. Mở một khu vực để xem địa điểm, sức chứa, loại chỗ và sửa sơ đồ hoặc nhóm ghế. Xem anh_giao_dien/44_quan_tri_ghe.png.
+- Lịch bảo trì địa điểm. Tra bảng khung giờ, chọn địa điểm, nhập thời gian và lý do để chặn lịch, hoặc mở khung đã chặn để gỡ. Xem anh_giao_dien/45_lich_bao_tri.png.
+- Danh mục và banner. Chuyển giữa hai loại nội dung, xem trạng thái và thứ tự, sau đó thêm, chỉnh hoặc thay đổi hiển thị theo quyền. Xem anh_giao_dien/46_danh_muc_va_banner.png.
+- Chính sách và điều khoản. Tra phiên bản, trạng thái và ngày hiệu lực. Người có quyền soạn nội dung và công bố phiên bản áp dụng. Xem anh_giao_dien/47_chinh_sach.png.
+- Cấu hình nghiệp vụ. Xem bảng thiết lập và giá trị hiện hành, mở thiết lập cần đổi rồi gửi giá trị mới. Xem anh_giao_dien/48_cau_hinh.png.
+- Giám sát dịch vụ. Xem tình trạng, cảnh báo và tín hiệu gần nhất để xác định dịch vụ hoặc giao dịch cần kiểm tra. Xem anh_giao_dien/42_giam_sat.png.
+- Nhật ký kiểm toán. Tìm theo thông tin trong bảng và mở bản ghi để đối chiếu thao tác, người thực hiện, đối tượng và thời điểm. Xem anh_giao_dien/49_nhat_ky_kiem_toan.png.
+
+Căn cứ đối chiếu
+- Báo cáo thiết kế và nghiệm thu trong docs/bao-cao/ và docs/testcases/.
+- Bản đồ trang và luồng giao diện trong docs/frontend-standardization/.
+- Khung ứng dụng, router, CSS dùng chung và các module màn hình trong wwwroot/.

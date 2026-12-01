@@ -50,9 +50,15 @@ internal static class ApiRequest
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { }
         catch (Exception error) when (!context.Response.HasStarted)
         {
+            var sql = error.GetBaseException() as SqlException;
             context.RequestServices.GetRequiredService<ILogger<ApiException>>()
                 .LogError("QLSK API thất bại với loại {ErrorType}, mã {ErrorCode}.", error.GetType().Name,
-                    error is SqlException sql ? sql.Number : (int?)null);
+                    sql?.Number);
+            if (sql?.Number is 4060 or 18456)
+            {
+                await Error(context, 503, "QLSK không mở được cơ sở dữ liệu. Kiểm tra cơ sở dữ liệu và quyền truy cập trong cấu hình kết nối.");
+                return;
+            }
             await Error(context, 503, "Dịch vụ QLSK hoặc cơ sở dữ liệu chưa khả dụng.");
         }
     }

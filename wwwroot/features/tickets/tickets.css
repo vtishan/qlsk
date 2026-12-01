@@ -38,3 +38,7 @@
   body.printing-ticket .ticket-print-target .personal-ticket-actions,
   body.printing-ticket .ticket-print-target [role=status] { display: none; }
 }
+
+.ticket-layout > *, .personal-ticket > * { min-width: 0; max-width: 100%; }
+.personal-ticket-copy, .seat-selection-summary { overflow-wrap: anywhere; }
+.seat-map .seat { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
